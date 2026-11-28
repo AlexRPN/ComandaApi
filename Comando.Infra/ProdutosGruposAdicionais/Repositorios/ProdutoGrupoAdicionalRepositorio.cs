@@ -11,14 +11,5 @@ namespace Comanda.Infra.ProdutosGruposAdicionais.Repositorios
         public ProdutoGrupoAdicionalRepositorio(AppDbContext appDbContext) : base(appDbContext)
         {
         }
-
-        public async Task<ProdutoGrupoAdicional> InserirAsync(ProdutoGrupoAdicionalComando comando, CancellationToken cancellationToken)
-        {
-            ProdutoGrupoAdicional produtoGrupoAdicional = new ProdutoGrupoAdicional(comando);
-
-            await appDbContext.ProdutosGruposAdicionais.AddAsync(produtoGrupoAdicional, cancellationToken);
-
-            return produtoGrupoAdicional;
-        }
     }
 }

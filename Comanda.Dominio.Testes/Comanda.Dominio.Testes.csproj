@@ -30,10 +30,4 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="PedidosItensAdicionais\Servicos\" />
-    <Folder Include="PedidosItens\Servicos\" />
-    <Folder Include="Pedidos\Servicos\" />
-  </ItemGroup>
-
 </Project>

@@ -5,6 +5,7 @@ namespace Comanda.Dominio.ProdutosGruposAdicionais.Servicos.Interfaces
 {
     public interface IProdutoGrupoAdicionalServico
     {
-        Task<ProdutoGrupoAdicional> InserirAsync(ProdutoGrupoAdicionalComando comando, CancellationToken cancellationToken);
+        Task<IEnumerable<ProdutoGrupoAdicional>> InserirAsync(List<ProdutoGrupoAdicionalComando> comandos, 
+                                                              CancellationToken cancellationToken);
     }
 }

@@ -8,5 +8,6 @@ namespace Comanda.Dominio.Mesas.Servicos.Interfaces
     {
         Task<Mesa> InserirAsync(MesaComando comando, CancellationToken cancellationToken);
         Task<Mesa> EditarAsync(MesaEditarComando comando, CancellationToken cancellationToken);
+        Task<Mesa> ValidarAsync(int idMesa, int idEmpresa, CancellationToken cancellationToken);
     }
 }

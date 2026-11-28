@@ -33,5 +33,34 @@ namespace Comanda.Dominio.Adicionais.Servicos
 
             return adicionalRepositorio.InserirAsync(adicionais, cancellationToken);
         }
+
+        public async Task<Adicional> RecuperarAsync(int id, CancellationToken cancellationToken)
+        {
+            var adicional = await adicionalRepositorio.RecuperarAsync(id, cancellationToken);
+
+            if (adicional is null)
+            {
+                throw new ArgumentException("Adicional não encontrado!");
+            }
+
+            return adicional;
+        }
+
+        public async Task<Adicional> RecuperarPorEmpresaAsync(int id, int empresaId, CancellationToken cancellationToken)
+        {
+            var adicional = await adicionalRepositorio.RecuperarComGrupoAsync(id, cancellationToken);
+
+            if (adicional is null)
+            {
+                throw new ArgumentException("Adicional não encontrado!");
+            }
+
+            if (adicional.GrupoAdicional is null || adicional.GrupoAdicional.EmpresaId != empresaId)
+            {
+                throw new ArgumentException("Adicional inválido para a empresa informada!");
+            }
+
+            return adicional;
+        }
     }
 }

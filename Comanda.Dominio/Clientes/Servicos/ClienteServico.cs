@@ -102,5 +102,17 @@ namespace Comanda.Dominio.Clientes.Servicos
 
             return cliente;
         }
+
+        public async Task<Cliente> RecuperarPorTelefoneAsync(string telefone, int empresaId, CancellationToken cancellationToken)
+        {
+            var clienteValido = await clienteRepositorio.RecuperarPorTelefoneAsync(telefone, empresaId, cancellationToken);
+
+            if (clienteValido is null)
+            {
+                throw new ArgumentException("O Cliente não está cadastrado na empresa informada!");
+            }
+
+            return clienteValido;
+        }
     }
 }

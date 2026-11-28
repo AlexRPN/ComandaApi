@@ -30,17 +30,26 @@ namespace Comanda.Dominio.Testes.ProdutosGruposAdicionais.Servicos
             [Fact]
             public async Task Quando_ProdutoGrupoAdicionalValido_Espero_ProdutoGrupoAdicionalInserido()
             {
-                var produtoGrupoAdicional = new ProdutoGrupoAdicional(comando);
+                // Arrange
+                var comandos = new List<ProdutoGrupoAdicionalComando> { comando };
+                var entidadesEsperadas = comandos
+                    .Select(item => new ProdutoGrupoAdicional(item))
+                    .ToList();
 
-                produtoGrupoAdicionalRepositorioMock.InserirAsync(Arg.Any<ProdutoGrupoAdicionalComando>(),
-                                                                  Arg.Any<CancellationToken>())
-                                                    .Returns(produtoGrupoAdicional);
+                produtoGrupoAdicionalRepositorioMock
+                    .InserirAsync(Arg.Any<List<ProdutoGrupoAdicional>>(), Arg.Any<CancellationToken>())
+                    .Returns(entidadesEsperadas);
 
-                var resultado = await sut.InserirAsync(comando, CancellationToken.None);
+                // Act
+                var resultado = await sut.InserirAsync(comandos, CancellationToken.None);
 
+                // Assert
                 resultado.Should().NotBeNull();
-                resultado.ProdutoId.Should().Be(comando.ProdutoId);
-                resultado.GrupoAdicionalId.Should().Be(comando.GrupoAdicionalId);
+                resultado.Should().ContainSingle();
+
+                var produtoGrupoAdicional = resultado.Single();
+                produtoGrupoAdicional.ProdutoId.Should().Be(comando.ProdutoId);
+                produtoGrupoAdicional.GrupoAdicionalId.Should().Be(comando.GrupoAdicionalId);
             }
         }
     }

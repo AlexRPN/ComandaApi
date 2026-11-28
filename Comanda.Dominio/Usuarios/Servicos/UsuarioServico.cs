@@ -63,6 +63,25 @@ namespace Comanda.Dominio.Usuarios.Servicos
             return usuario;
         }
 
+        public async Task<Usuario> ValidarAsync(int id, int empresaId, CancellationToken cancellationToken)
+        {
+            var usuario = await usuarioRepositorio.RecuperarAsync(
+                x => x.Id == id && x.EmpresaId == empresaId,
+                cancellationToken);
+
+            if (usuario is null)
+            {
+                throw new ArgumentException("Usuário inválido para a empresa informada!");
+            }
+
+            if (usuario.Status != StatusEnum.Ativo)
+            {
+                throw new ArgumentException("Usuário não está ativo para geração da venda!");
+            }
+
+            return usuario;
+        }
+
         public async Task<Usuario> ValidarCpfAsync(string cpf, CancellationToken cancellationToken)
         {
             var usuario = await usuarioRepositorio.ValidarCpfAsync(cpf, cancellationToken);

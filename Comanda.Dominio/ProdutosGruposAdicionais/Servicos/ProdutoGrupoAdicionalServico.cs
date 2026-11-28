@@ -13,9 +13,12 @@ namespace Comanda.Dominio.ProdutosGruposAdicionais.Servicos
             this.produtoGrupoAdicionalRepositorio = produtoGrupoAdicionalRepositorio;
         }
 
-        public async Task<ProdutoGrupoAdicional> InserirAsync(ProdutoGrupoAdicionalComando comando, CancellationToken cancellationToken)
+        public async Task<IEnumerable<ProdutoGrupoAdicional>> InserirAsync(List<ProdutoGrupoAdicionalComando> comandos,
+                                                                           CancellationToken cancellationToken)
         {
-            return await produtoGrupoAdicionalRepositorio.InserirAsync(comando, cancellationToken);
+            var entidades = comandos.Select(comando => new ProdutoGrupoAdicional(comando)).ToList();
+
+            return await produtoGrupoAdicionalRepositorio.InserirAsync(entidades, cancellationToken);
         }
     }
 }

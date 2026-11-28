@@ -15,6 +15,7 @@ namespace Comanda.Dominio.Genericos
 
         void Excluir(T entidade);
         Task InserirAsync(IEnumerable<T> entidades);
+        Task<IEnumerable<T>> InserirAsync(List<T> entidades, CancellationToken cancellationToken);
 
         PaginacaoConsulta<T> Listar(IQueryable<T> query, int qt, int pg, string cpOrd, TipoOrdenacaoEnum tpOrd);
 

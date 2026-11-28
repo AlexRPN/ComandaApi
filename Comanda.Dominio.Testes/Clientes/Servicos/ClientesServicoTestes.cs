@@ -119,6 +119,52 @@ namespace Comanda.Dominio.Testes.Clientes.Servicos
             }
         }
 
+        public class RecuperarPorTelefoneAsyncMetodo : ClientesServicoTestes
+        {
+            [Fact]
+            public async Task Quando_ClienteExistirNaEmpresa_Espero_RetornarCliente()
+            {
+                // Arrange
+                var telefone = clienteComando.Telefone;
+                var empresaId = clienteComando.EmpresaId;
+                var clienteEsperado = new Cliente(clienteComando);
+
+                clienteRepositorioMock
+                    .RecuperarPorTelefoneAsync(telefone, empresaId, Arg.Any<CancellationToken>())
+                    .Returns(clienteEsperado);
+
+                // Act
+                var resultado = await sut.RecuperarPorTelefoneAsync(telefone, empresaId, CancellationToken.None);
+
+                // Assert
+                resultado.Should().BeSameAs(clienteEsperado);
+                await clienteRepositorioMock.Received(1)
+                    .RecuperarPorTelefoneAsync(telefone, empresaId, Arg.Any<CancellationToken>());
+            }
+
+            [Fact]
+            public async Task Quando_ClienteNaoExistirNaEmpresa_Espero_ArgumentException()
+            {
+                // Arrange
+                const string telefone = "62999999999";
+                const int empresaId = 99;
+
+                clienteRepositorioMock
+                    .RecuperarPorTelefoneAsync(telefone, empresaId, Arg.Any<CancellationToken>())
+                    .Returns((Cliente?)null);
+
+                // Act
+                Func<Task> act = () => sut.RecuperarPorTelefoneAsync(telefone, empresaId, CancellationToken.None);
+
+                // Assert
+                await act.Should()
+                    .ThrowAsync<ArgumentException>()
+                    .WithMessage("O Cliente não está cadastrado na empresa informada!");
+                await clienteRepositorioMock.Received(1)
+                    .RecuperarPorTelefoneAsync(telefone, empresaId, Arg.Any<CancellationToken>());
+            }
+        }
+
         public class RecuperarAsyncMetodo : ClientesServicoTestes
         {
             [Fact]

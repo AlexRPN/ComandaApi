@@ -10,6 +10,8 @@ using Comanda.Aplicacao.HorariosFuncionamento.Servicos;
 using Comanda.Aplicacao.HorariosFuncionamento.Servicos.Interfaces;
 using Comanda.Aplicacao.Mesas.Servicos;
 using Comanda.Aplicacao.Mesas.Servicos.Interfaces;
+using Comanda.Aplicacao.Pedidos.Servicos;
+using Comanda.Aplicacao.Pedidos.Servicos.Interfaces;
 using Comanda.Aplicacao.Produtos.Servicos;
 using Comanda.Aplicacao.Produtos.Servicos.Interfaces;
 using Comanda.Aplicacao.Transacoes.Interfaces;
@@ -45,6 +47,15 @@ using Comanda.Dominio.ImagensProdutos.Repositorios.Interfaces;
 using Comanda.Dominio.ImagensProdutos.Servicos;
 using Comanda.Dominio.ImagensProdutos.Servicos.Interfaces;
 using Comanda.Dominio.Mesas.Repositorios.Interfaces;
+using Comanda.Dominio.Pedidos.Repositorios.Interfaces;
+using Comanda.Dominio.Pedidos.Servicos;
+using Comanda.Dominio.Pedidos.Servicos.Interfaces;
+using Comanda.Dominio.PedidosItens.Repositorios.Interfaces;
+using Comanda.Dominio.PedidosItens.Servicos;
+using Comanda.Dominio.PedidosItens.Servicos.Interfaces;
+using Comanda.Dominio.PedidosItensAdicionais.Repositorios.Interfaces;
+using Comanda.Dominio.PedidosItensAdicionais.Servicos;
+using Comanda.Dominio.PedidosItensAdicionais.Servicos.Interfaces;
 using Comanda.Dominio.Mesas.Servicos;
 using Comanda.Dominio.Mesas.Servicos.Interfaces;
 using Comanda.Dominio.Produtos.Repositorios.Interfaces;
@@ -77,12 +88,16 @@ using Comanda.Infra.GruposAdicionais.Repositorios;
 using Comanda.Infra.HorariosFuncionamento.Repositorios;
 using Comanda.Infra.ImagensProdutos.Repositorios;
 using Comanda.Infra.Mesas.Repositorio;
+using Comanda.Infra.Pedidos.Repositorios;
+using Comanda.Infra.PedidosItens.Repositorios;
+using Comanda.Infra.PedidosItensAdicionais.Repositorios;
 using Comanda.Infra.Produtos.Repositorios;
 using Comanda.Infra.ProdutosGruposAdicionais.Repositorios;
 using Comanda.Infra.ProdutosVariacoes.Repositorios;
 using Comanda.Infra.Usuarios;
 using Comanda.Infra.UsuariosCredenciais.Repositorios;
 using Microsoft.EntityFrameworkCore;
+using Mapster;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -94,6 +109,8 @@ namespace Comanda.Ioc.InjecoesDependenciaConfig
         this IServiceCollection services,
         IConfiguration configuration)
         {
+            TypeAdapterConfig.GlobalSettings.Scan(typeof(PedidoAppServico).Assembly);
+
             services.AddDbContext<AppDbContext>(options =>
                 options.UseSqlServer(
                     configuration.GetConnectionString("DefaultConnection")));
@@ -118,7 +135,9 @@ namespace Comanda.Ioc.InjecoesDependenciaConfig
             services.AddScoped<IProdutoGrupoAdicionalRepositorio, ProdutoGrupoAdicionalRepositorio>();
             services.AddScoped<IUsuarioCredencialRepositorio, UsuarioCredencialRepositorio>();
             services.AddScoped<IMesaRepositorio, MesaRepositorio>();
-
+            services.AddScoped<IPedidoRepositorio, PedidoRepositorio>();
+            services.AddScoped<IPedidoItemRepositorio, PedidoItemRepositorio>();
+            services.AddScoped<IPedidoItemAdicionalRepositorio, PedidoItemAdicionalRepositorio>();
 
             // Serviços
             services.AddScoped<IAutenticacaoServico, AutenticacaoServico>();
@@ -137,6 +156,9 @@ namespace Comanda.Ioc.InjecoesDependenciaConfig
             services.AddScoped<IProdutoGrupoAdicionalServico, ProdutoGrupoAdicionalServico>();
             services.AddScoped<IUsuarioCredencialServico, UsuarioCredencialServico>();
             services.AddScoped<IMesaServico, MesaServico>();
+            services.AddScoped<IPedidoServico, PedidoServico>();
+            services.AddScoped<IPedidoItemServico, PedidoItemServico>();
+            services.AddScoped<IPedidoItemAdicionalServico, PedidoItemAdicionalServico>();
 
             // Aplicação
             services.AddScoped<IEmpresaAppServico, EmpresaAppServico>();
@@ -149,6 +171,7 @@ namespace Comanda.Ioc.InjecoesDependenciaConfig
             services.AddScoped<IHorarioFuncionamentoAppServico, HorarioFuncionamentoAppServico>();
             services.AddScoped<IUsuarioCredencialAppServico, UsuarioCredencialAppServico>();
             services.AddScoped<IMesaAppServico, MesaAppServico>();
+            services.AddScoped<IPedidoAppServico, PedidoAppServico>();
 
             return services;
         }

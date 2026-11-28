@@ -23,6 +23,17 @@ namespace Comanda.Infra.Produtos.Repositorios
             return produto;
         }
 
+        public async Task<Produto?> RecuperarComVariacoesAsync(int idProduto, CancellationToken cancellationToken)
+        {
+            return await appDbContext.Produtos
+                .Include(x => x.ProdutoVariacao)
+                .Include(x => x.ImagemProduto)
+                .Include(x => x.ProdutosGruposAdicionais)
+                    .ThenInclude(x => x.GrupoAdicional)
+                        .ThenInclude(x => x.Adicionais)
+                .FirstOrDefaultAsync(x => x.Id == idProduto, cancellationToken);
+        }
+
         public Task<IQueryable<Produto>> FiltrarAsync(ProdutoListarFiltro filtro, CancellationToken cancellationToken)
         {
             IQueryable<Produto> query = appDbContext.Produtos

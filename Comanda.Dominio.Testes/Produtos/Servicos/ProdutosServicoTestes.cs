@@ -130,5 +130,89 @@ namespace Comanda.Dominio.Testes.Produtos.Servicos
                 resultado.Should().NotBeNull();
             }
         }
+
+        public class RecuperarAsyncMetodo : ProdutosServicoTestes
+        {
+            [Fact]
+            public async Task Quando_ProdutoExistir_Espero_RetornarProduto()
+            {
+                // Arrange
+                const int produtoId = 1;
+                var produtoEsperado = new Produto(produtoComando);
+
+                produtoRepositorioMock
+                    .RecuperarAsync(produtoId, Arg.Any<CancellationToken>())
+                    .Returns(produtoEsperado);
+
+                // Act
+                var resultado = await sut.RecuperarAsync(produtoId, CancellationToken.None);
+
+                // Assert
+                resultado.Should().BeSameAs(produtoEsperado);
+                await produtoRepositorioMock.Received(1)
+                    .RecuperarAsync(produtoId, Arg.Any<CancellationToken>());
+            }
+
+            [Fact]
+            public async Task Quando_ProdutoNaoExistir_Espero_ArgumentException()
+            {
+                // Arrange
+                const int produtoId = 99;
+
+                produtoRepositorioMock
+                    .RecuperarAsync(produtoId, Arg.Any<CancellationToken>())
+                    .Returns((Produto?)null);
+
+                // Act
+                Func<Task> act = () => sut.RecuperarAsync(produtoId, CancellationToken.None);
+
+                // Assert
+                await act.Should()
+                    .ThrowAsync<ArgumentException>()
+                    .WithMessage("Produto não encontrado!");
+            }
+        }
+
+        public class RecuperarComVariacoesAsyncMetodo : ProdutosServicoTestes
+        {
+            [Fact]
+            public async Task Quando_ProdutoComVariacoesExistir_Espero_RetornarProduto()
+            {
+                // Arrange
+                const int produtoId = 1;
+                var produtoEsperado = new Produto(produtoComando);
+
+                produtoRepositorioMock
+                    .RecuperarComVariacoesAsync(produtoId, Arg.Any<CancellationToken>())
+                    .Returns(produtoEsperado);
+
+                // Act
+                var resultado = await sut.RecuperarComVariacoesAsync(produtoId, CancellationToken.None);
+
+                // Assert
+                resultado.Should().BeSameAs(produtoEsperado);
+                await produtoRepositorioMock.Received(1)
+                    .RecuperarComVariacoesAsync(produtoId, Arg.Any<CancellationToken>());
+            }
+
+            [Fact]
+            public async Task Quando_ProdutoComVariacoesNaoExistir_Espero_ArgumentException()
+            {
+                // Arrange
+                const int produtoId = 99;
+
+                produtoRepositorioMock
+                    .RecuperarComVariacoesAsync(produtoId, Arg.Any<CancellationToken>())
+                    .Returns((Produto?)null);
+
+                // Act
+                Func<Task> act = () => sut.RecuperarComVariacoesAsync(produtoId, CancellationToken.None);
+
+                // Assert
+                await act.Should()
+                    .ThrowAsync<ArgumentException>()
+                    .WithMessage("Produto não encontrado!");
+            }
+        }
     }
 }

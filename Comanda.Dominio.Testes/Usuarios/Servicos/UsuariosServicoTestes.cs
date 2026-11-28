@@ -11,6 +11,7 @@ using Comanda.Dominio.Utils.Filtros.Enumeradores;
 using FizzWare.NBuilder;
 using FluentAssertions;
 using NSubstitute;
+using System.Linq.Expressions;
 
 namespace Comanda.Dominio.Testes.Usuarios.Servicos
 {
@@ -202,6 +203,107 @@ namespace Comanda.Dominio.Testes.Usuarios.Servicos
                     .Returns(Task.FromResult<Usuario?>(null));
                 // Act & Assert
                 await Assert.ThrowsAsync<ArgumentException>(() => sut.RecuperarPorIdAsync(usuarioId, CancellationToken.None));
+            }
+        }
+
+        public class ValidarAsyncMetodo : UsuariosServicoTestes
+        {
+            private Usuario CriarUsuarioComId(int id, int empresaId, StatusEnum status)
+            {
+                var usuario = new Usuario(new UsuarioComando
+                {
+                    EmpresaId = empresaId,
+                    Nome = usuarioComando.Nome,
+                    Cpf = usuarioComando.Cpf,
+                    Email = usuarioComando.Email,
+                    Perfil = usuarioComando.Perfil,
+                    Status = status,
+                    DataCadastro = usuarioComando.DataCadastro
+                });
+
+                typeof(Usuario).GetProperty(nameof(Usuario.Id))!
+                    .SetValue(usuario, id);
+
+                return usuario;
+            }
+
+            [Fact]
+            public async Task Quando_UsuarioPertencerEmpresaEEstiverAtivo_Espero_RetornarUsuario()
+            {
+                // Arrange
+                const int usuarioId = 1;
+                const int empresaId = 1;
+                var usuario = CriarUsuarioComId(usuarioId, empresaId, StatusEnum.Ativo);
+
+                usuarioRepositorio
+                    .RecuperarAsync(Arg.Any<Expression<Func<Usuario, bool>>>(), Arg.Any<CancellationToken>())
+                    .Returns(callInfo =>
+                    {
+                        var filtro = callInfo.ArgAt<Expression<Func<Usuario, bool>>>(0);
+                        return Task.FromResult(filtro.Compile()(usuario) ? usuario : null);
+                    });
+
+                // Act
+                var resultado = await sut.ValidarAsync(usuarioId, empresaId, CancellationToken.None);
+
+                // Assert
+                resultado.Should().BeSameAs(usuario);
+                await usuarioRepositorio.Received(1)
+                    .RecuperarAsync(Arg.Any<Expression<Func<Usuario, bool>>>(), Arg.Any<CancellationToken>());
+            }
+
+            [Fact]
+            public async Task Quando_UsuarioNaoPertencerEmpresa_Espero_ArgumentException()
+            {
+                // Arrange
+                const int usuarioId = 1;
+                const int empresaId = 1;
+                var usuarioDeOutraEmpresa = CriarUsuarioComId(usuarioId, empresaId + 1, StatusEnum.Ativo);
+
+                usuarioRepositorio
+                    .RecuperarAsync(Arg.Any<Expression<Func<Usuario, bool>>>(), Arg.Any<CancellationToken>())
+                    .Returns(callInfo =>
+                    {
+                        var filtro = callInfo.ArgAt<Expression<Func<Usuario, bool>>>(0);
+                        return Task.FromResult(filtro.Compile()(usuarioDeOutraEmpresa)
+                            ? usuarioDeOutraEmpresa
+                            : null);
+                    });
+
+                // Act
+                Func<Task> act = () => sut.ValidarAsync(usuarioId, empresaId, CancellationToken.None);
+
+                // Assert
+                await act.Should()
+                    .ThrowAsync<ArgumentException>()
+                    .WithMessage("Usuário inválido para a empresa informada!");
+            }
+
+            [Theory]
+            [InlineData(StatusEnum.Inativo)]
+            [InlineData(StatusEnum.Bloqueado)]
+            public async Task Quando_UsuarioNaoEstiverAtivo_Espero_ArgumentException(StatusEnum status)
+            {
+                // Arrange
+                const int usuarioId = 1;
+                const int empresaId = 1;
+                var usuario = CriarUsuarioComId(usuarioId, empresaId, status);
+
+                usuarioRepositorio
+                    .RecuperarAsync(Arg.Any<Expression<Func<Usuario, bool>>>(), Arg.Any<CancellationToken>())
+                    .Returns(callInfo =>
+                    {
+                        var filtro = callInfo.ArgAt<Expression<Func<Usuario, bool>>>(0);
+                        return Task.FromResult(filtro.Compile()(usuario) ? usuario : null);
+                    });
+
+                // Act
+                Func<Task> act = () => sut.ValidarAsync(usuarioId, empresaId, CancellationToken.None);
+
+                // Assert
+                await act.Should()
+                    .ThrowAsync<ArgumentException>()
+                    .WithMessage("Usuário não está ativo para geração da venda!");
             }
         }
 

@@ -72,6 +72,20 @@ namespace Comanda.Dominio.Mesas.Servicos
             }
 
             return mesaEditada;
-         }
+        }
+
+        public async Task<Mesa> ValidarAsync(int idMesa, int idEmpresa, CancellationToken cancellationToken)
+        {
+            var mesaValida = await mesaRepositorio.RecuperarAsync(x => x.Id == idMesa && 
+                                                                  x.EmpresaId == idEmpresa, 
+                                                                  cancellationToken);
+
+            if(mesaValida is null || mesaValida.Situacao != SituacaoMesaEnum.Livre)
+            {
+                throw new ArgumentException("Mesa inválida!");
+            }
+
+            return mesaValida;
+        }
     }
 }

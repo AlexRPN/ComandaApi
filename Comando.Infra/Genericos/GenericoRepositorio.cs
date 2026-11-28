@@ -164,5 +164,12 @@ namespace Comanda.Infra.Genericos
         {
             return await appDbContext.Set<T>().Where(predicate).ToListAsync(cancellationToken);
         }
+
+        public async Task<IEnumerable<T>> InserirAsync(List<T> entidades, CancellationToken cancellationToken)
+        {
+            await appDbContext.Set<T>().AddRangeAsync(entidades, cancellationToken);
+
+            return entidades;
+        }
     }
 }
