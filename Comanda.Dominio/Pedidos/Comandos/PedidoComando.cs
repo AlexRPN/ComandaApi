@@ -1,4 +1,6 @@
 ﻿
+using Comanda.Dominio.Clientes.Entidades;
+using Comanda.Dominio.PedidosItens.Comandos;
 using Comanda.Dominio.Utils.Enumeradores;
 
 namespace Comanda.Dominio.Pedidos.Comandos
@@ -7,6 +9,7 @@ namespace Comanda.Dominio.Pedidos.Comandos
     {
         public int EmpresaId { get; set; }
         public int ClienteId { get; set; }
+        public string TelefoneCliente { get; set; }
         public int? MesaId { get; set; }
         public int? UsuarioId { get; set; }
         public TipoPedidoEnum TipoPedido { get; set; }
@@ -18,5 +21,7 @@ namespace Comanda.Dominio.Pedidos.Comandos
         public string? Observacao { get; set; }
         public DateTime DataPedido { get; set; }
         public DateTime? PrevisaoEntrega { get; set; }
+        public List<PedidoItemComando> ItensPedido { get; set; } = [];
+        public Cliente Cliente { get; set; }
     }
 }

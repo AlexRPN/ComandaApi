@@ -122,6 +122,111 @@ namespace Comanda.Dominio.Testes.Mesas.Servicos
             }
         }
 
+        public class ValidarAsync : MesasServicoTestes
+        {
+            [Fact]
+            public async Task Quando_MesaPertencerEmpresaEEstiverLivre_Espero_RetornarMesa()
+            {
+                // Arrange
+                const int mesaId = 1;
+                const int empresaId = 1;
+                var mesa = new Mesa(new MesaComando
+                {
+                    EmpresaId = empresaId,
+                    Numero = 1,
+                    Capacidade = 4,
+                    DataCadastro = DateTime.Now.Date,
+                    DataAlteracao = DateTime.Now.Date,
+                    Situacao = SituacaoMesaEnum.Livre,
+                    Status = StatusEnum.Ativo
+                });
+                typeof(Mesa).GetProperty(nameof(Mesa.Id))!.SetValue(mesa, mesaId);
+
+                mesaRepositorioMock
+                    .RecuperarAsync(Arg.Any<Expression<Func<Mesa, bool>>>(), Arg.Any<CancellationToken>())
+                    .Returns(callInfo =>
+                    {
+                        var filtro = callInfo.ArgAt<Expression<Func<Mesa, bool>>>(0);
+                        return Task.FromResult(filtro.Compile()(mesa) ? mesa : null);
+                    });
+
+                // Act
+                var resultado = await sut.ValidarAsync(mesaId, empresaId, CancellationToken.None);
+
+                // Assert
+                resultado.Should().BeSameAs(mesa);
+                await mesaRepositorioMock.Received(1)
+                    .RecuperarAsync(Arg.Any<Expression<Func<Mesa, bool>>>(), Arg.Any<CancellationToken>());
+            }
+
+            [Fact]
+            public async Task Quando_MesaNaoPertencerEmpresa_Espero_ArgumentException()
+            {
+                // Arrange
+                const int mesaId = 1;
+                const int empresaId = 1;
+                var mesaDeOutraEmpresa = new Mesa(new MesaComando
+                {
+                    EmpresaId = empresaId + 1,
+                    Numero = 1,
+                    Capacidade = 4,
+                    DataCadastro = DateTime.Now.Date,
+                    DataAlteracao = DateTime.Now.Date,
+                    Situacao = SituacaoMesaEnum.Livre,
+                    Status = StatusEnum.Ativo
+                });
+                typeof(Mesa).GetProperty(nameof(Mesa.Id))!.SetValue(mesaDeOutraEmpresa, mesaId);
+
+                mesaRepositorioMock
+                    .RecuperarAsync(Arg.Any<Expression<Func<Mesa, bool>>>(), Arg.Any<CancellationToken>())
+                    .Returns(callInfo =>
+                    {
+                        var filtro = callInfo.ArgAt<Expression<Func<Mesa, bool>>>(0);
+                        return Task.FromResult(filtro.Compile()(mesaDeOutraEmpresa) ? mesaDeOutraEmpresa : null);
+                    });
+
+                // Act
+                Func<Task> act = () => sut.ValidarAsync(mesaId, empresaId, CancellationToken.None);
+
+                // Assert
+                await act.Should()
+                    .ThrowAsync<ArgumentException>()
+                    .WithMessage("Mesa inválida!");
+            }
+
+            [Theory]
+            [InlineData(SituacaoMesaEnum.Ocupada)]
+            [InlineData(SituacaoMesaEnum.Reservada)]
+            public async Task Quando_MesaNaoEstiverLivre_Espero_ArgumentException(SituacaoMesaEnum situacao)
+            {
+                // Arrange
+                const int mesaId = 1;
+                const int empresaId = 1;
+                var mesaIndisponivel = new Mesa(new MesaComando
+                {
+                    EmpresaId = empresaId,
+                    Numero = 1,
+                    Capacidade = 4,
+                    DataCadastro = DateTime.Now.Date,
+                    DataAlteracao = DateTime.Now.Date,
+                    Situacao = situacao,
+                    Status = StatusEnum.Ativo
+                });
+
+                mesaRepositorioMock
+                    .RecuperarAsync(Arg.Any<Expression<Func<Mesa, bool>>>(), Arg.Any<CancellationToken>())
+                    .Returns(mesaIndisponivel);
+
+                // Act
+                Func<Task> act = () => sut.ValidarAsync(mesaId, empresaId, CancellationToken.None);
+
+                // Assert
+                await act.Should()
+                    .ThrowAsync<ArgumentException>()
+                    .WithMessage("Mesa inválida!");
+            }
+        }
+
         public class EditarAsync : MesasServicoTestes
         {
             [Fact]

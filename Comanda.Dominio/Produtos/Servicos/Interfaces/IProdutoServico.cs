@@ -13,5 +13,7 @@ namespace Comanda.Dominio.Produtos.Servicos.Interfaces
                                                                           TipoOrdenacaoEnum tpOrd,
                                                                           CancellationToken cancellationToken);
         Task<IQueryable<Produto>> FiltrarAsync(ProdutoListarFiltro filtro, CancellationToken cancellationToken);
+        Task<Produto> RecuperarAsync(int idProduto, CancellationToken cancellationToken);
+        Task<Produto> RecuperarComVariacoesAsync(int idProduto, CancellationToken cancellationToken);
     }
 }

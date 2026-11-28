@@ -53,5 +53,29 @@ namespace Comanda.Dominio.Produtos.Servicos
         {
             return await produtoRepositorio.ListarPaginadoAsync(query, qt, pg, cpOrd, tpOrd, cancellationToken);
         }
+
+        public async Task<Produto> RecuperarAsync(int idProduto, CancellationToken cancellationToken)
+        {
+            var produto = await produtoRepositorio.RecuperarAsync(idProduto, cancellationToken);
+
+            if(produto is null)
+            {
+                throw new ArgumentException("Produto não encontrado!");
+            }
+
+            return produto;
+        }
+
+        public async Task<Produto> RecuperarComVariacoesAsync(int idProduto, CancellationToken cancellationToken)
+        {
+            var produto = await produtoRepositorio.RecuperarComVariacoesAsync(idProduto, cancellationToken);
+
+            if (produto is null)
+            {
+                throw new ArgumentException("Produto não encontrado!");
+            }
+
+            return produto;
+        }
     }
 }

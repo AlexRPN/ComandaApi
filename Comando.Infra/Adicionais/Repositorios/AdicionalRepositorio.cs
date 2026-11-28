@@ -3,6 +3,7 @@ using Comanda.Dominio.Adicionais.Entidades;
 using Comanda.Dominio.Adicionais.Repositorios.Interfaces;
 using Comanda.Infra.Data;
 using Comanda.Infra.Genericos;
+using Microsoft.EntityFrameworkCore;
 
 namespace Comanda.Infra.Adicionais.Repositorios
 {
@@ -18,6 +19,12 @@ namespace Comanda.Infra.Adicionais.Repositorios
 
             await appDbContext.Adicionais.AddRangeAsync(adicionais, cancellationToken);
             return adicionais;
+        }
+
+        public async Task<Adicional?> RecuperarComGrupoAsync(int id, CancellationToken cancellationToken)
+        {
+            return await appDbContext.Adicionais.Include(x => x.GrupoAdicional)
+                                                .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
         }
     }
 }

@@ -63,5 +63,13 @@ namespace Comanda.Infra.Clientes.Repositorios
 
             return cliente;
         }
+
+        public async Task<Cliente> RecuperarPorTelefoneAsync(string telefone, int empresaId, CancellationToken cancellationToken)
+        {
+            return await appDbContext.Clientes.Include(e => e.EnderecoCliente)
+                                              .FirstOrDefaultAsync(c => c.Telefone == telefone && 
+                                                                   c.EmpresaId == empresaId, 
+                                                                   cancellationToken);
+        }
     }
 }

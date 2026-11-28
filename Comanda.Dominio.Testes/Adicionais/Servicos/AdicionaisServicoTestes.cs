@@ -2,6 +2,8 @@
 using Comanda.Dominio.Adicionais.Entidades;
 using Comanda.Dominio.Adicionais.Repositorios.Interfaces;
 using Comanda.Dominio.Adicionais.Servicos;
+using Comanda.Dominio.GrupoAdicionais.Comandos;
+using Comanda.Dominio.GrupoAdicionais.Entidades;
 using Comanda.Dominio.Utils.Enumeradores;
 using FizzWare.NBuilder;
 using FluentAssertions;
@@ -69,6 +71,155 @@ namespace Comanda.Dominio.Testes.Adicionais.Servicos
 
             // Verifica se o método InserirAsync do repositório foi chamado com os parâmetros corretos
             await adicionalRepositorioMock.Received(1).InserirAsync(Arg.Any<List<AdicionalComando>>(), Arg.Any<CancellationToken>());
+        }
+
+        public class RecuperarAsyncMetodo : AdicionaisServicoTestes
+        {
+            [Fact]
+            public async Task Quando_AdicionalExistir_Espero_RetornarAdicional()
+            {
+                // Arrange
+                const int adicionalId = 1;
+                var adicionalEsperado = new Adicional(adicionalComando);
+
+                adicionalRepositorioMock
+                    .RecuperarAsync(adicionalId, Arg.Any<CancellationToken>())
+                    .Returns(adicionalEsperado);
+
+                // Act
+                var resultado = await sut.RecuperarAsync(adicionalId, CancellationToken.None);
+
+                // Assert
+                resultado.Should().BeSameAs(adicionalEsperado);
+                await adicionalRepositorioMock.Received(1)
+                    .RecuperarAsync(adicionalId, Arg.Any<CancellationToken>());
+            }
+
+            [Fact]
+            public async Task Quando_AdicionalNaoExistir_Espero_ArgumentException()
+            {
+                // Arrange
+                const int adicionalId = 99;
+
+                adicionalRepositorioMock
+                    .RecuperarAsync(adicionalId, Arg.Any<CancellationToken>())
+                    .Returns((Adicional?)null);
+
+                // Act
+                Func<Task> act = () => sut.RecuperarAsync(adicionalId, CancellationToken.None);
+
+                // Assert
+                await act.Should()
+                    .ThrowAsync<ArgumentException>()
+                    .WithMessage("Adicional não encontrado!");
+            }
+        }
+
+        public class RecuperarPorEmpresaAsyncMetodo : AdicionaisServicoTestes
+        {
+            private static Adicional CriarAdicionalComGrupo(int empresaId)
+            {
+                var adicional = new Adicional(new AdicionalComando
+                {
+                    GrupoAdicionalId = 1,
+                    Nome = "Adicional teste",
+                    Valor = 10m,
+                    Status = StatusEnum.Ativo,
+                    DataCadastro = DateTime.UtcNow,
+                    DataAlteracao = DateTime.UtcNow
+                });
+
+                var grupo = new GrupoAdicional(new GrupoAdicionalComando
+                {
+                    EmpresaId = empresaId,
+                    Nome = "Grupo teste"
+                });
+
+                typeof(Adicional).GetProperty(nameof(Adicional.GrupoAdicional))!
+                    .SetValue(adicional, grupo);
+
+                return adicional;
+            }
+
+            [Fact]
+            public async Task Quando_AdicionalPertencerEmpresa_Espero_RetornarAdicional()
+            {
+                // Arrange
+                const int adicionalId = 1;
+                const int empresaId = 5;
+                var adicionalEsperado = CriarAdicionalComGrupo(empresaId);
+
+                adicionalRepositorioMock
+                    .RecuperarComGrupoAsync(adicionalId, Arg.Any<CancellationToken>())
+                    .Returns(adicionalEsperado);
+
+                // Act
+                var resultado = await sut.RecuperarPorEmpresaAsync(adicionalId, empresaId, CancellationToken.None);
+
+                // Assert
+                resultado.Should().BeSameAs(adicionalEsperado);
+                await adicionalRepositorioMock.Received(1)
+                    .RecuperarComGrupoAsync(adicionalId, Arg.Any<CancellationToken>());
+            }
+
+            [Fact]
+            public async Task Quando_AdicionalNaoExistir_Espero_ArgumentException()
+            {
+                // Arrange
+                const int adicionalId = 99;
+
+                adicionalRepositorioMock
+                    .RecuperarComGrupoAsync(adicionalId, Arg.Any<CancellationToken>())
+                    .Returns((Adicional?)null);
+
+                // Act
+                Func<Task> act = () => sut.RecuperarPorEmpresaAsync(adicionalId, 5, CancellationToken.None);
+
+                // Assert
+                await act.Should()
+                    .ThrowAsync<ArgumentException>()
+                    .WithMessage("Adicional não encontrado!");
+            }
+
+            [Fact]
+            public async Task Quando_GrupoAdicionalNaoEstiverCarregado_Espero_ArgumentException()
+            {
+                // Arrange
+                const int adicionalId = 1;
+                var adicionalSemGrupo = new Adicional(adicionalComando);
+
+                adicionalRepositorioMock
+                    .RecuperarComGrupoAsync(adicionalId, Arg.Any<CancellationToken>())
+                    .Returns(adicionalSemGrupo);
+
+                // Act
+                Func<Task> act = () => sut.RecuperarPorEmpresaAsync(adicionalId, 5, CancellationToken.None);
+
+                // Assert
+                await act.Should()
+                    .ThrowAsync<ArgumentException>()
+                    .WithMessage("Adicional inválido para a empresa informada!");
+            }
+
+            [Fact]
+            public async Task Quando_AdicionalPertencerOutraEmpresa_Espero_ArgumentException()
+            {
+                // Arrange
+                const int adicionalId = 1;
+                var adicionalDeOutraEmpresa = CriarAdicionalComGrupo(empresaId: 7);
+
+                adicionalRepositorioMock
+                    .RecuperarComGrupoAsync(adicionalId, Arg.Any<CancellationToken>())
+                    .Returns(adicionalDeOutraEmpresa);
+
+                // Act
+                Func<Task> act = () => sut.RecuperarPorEmpresaAsync(adicionalId, empresaId: 5, CancellationToken.None);
+
+                // Assert
+                await act.Should()
+                    .ThrowAsync<ArgumentException>()
+                    .WithMessage("Adicional inválido para a empresa informada!");
+            }
         }
     }
 }

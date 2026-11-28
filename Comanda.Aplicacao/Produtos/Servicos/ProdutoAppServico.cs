@@ -95,10 +95,13 @@ namespace Comanda.Aplicacao.Produtos.Servicos
                     {
                         var grupo = await grupoAdicionalServico.RecuperarAsync(request.EmpresaId, grupoAdicionalId, cancellationToken);
 
-                        ProdutoGrupoAdicionalComando comando = new()
+                        List<ProdutoGrupoAdicionalComando> comando = new()
                         {
-                            ProdutoId = produtoInserido.Id,
-                            GrupoAdicionalId = grupo.Id
+                            new ProdutoGrupoAdicionalComando
+                            {
+                                ProdutoId = produtoInserido.Id,
+                                GrupoAdicionalId = grupo.Id
+                            }
                         };
 
                         await produtoGrupoAdicionalServico.InserirAsync(comando, cancellationToken);
