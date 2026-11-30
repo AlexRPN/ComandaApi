@@ -5,6 +5,7 @@ using Comanda.Dominio.EnderecosEmpresas.Entidades;
 using Comanda.Dominio.HorariosFuncionamento.Entidades;
 using Comanda.Dominio.Pedidos.Entidades;
 using Comanda.Dominio.Produtos.Entidades;
+using Comanda.Dominio.RegioesEntregas.Entidades;
 using Comanda.Dominio.Usuarios.Entidades;
 using Comanda.Dominio.Utils.Enumeradores;
 
@@ -33,6 +34,9 @@ namespace Comanda.Dominio.Empresas.Entidades
 
         // Relacionamento 1:N com Pedidos
         public ICollection<Pedido> Pedidos { get; private set; }
+
+        // Relacionamento 1:N com RegiaoEntrega
+        public ICollection<RegiaoEntrega> RegioesEntrega { get; private set; }
         #endregion
 
         public int Id { get; private set; }

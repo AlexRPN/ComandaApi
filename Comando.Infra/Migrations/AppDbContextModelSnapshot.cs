@@ -643,6 +643,45 @@ namespace Comanda.Infra.Migrations
                     b.ToTable("ProdutosVariacoes");
                 });
 
+            modelBuilder.Entity("Comanda.Dominio.RegioesEntregas.Entidades.RegiaoEntrega", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Bairro")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Cidade")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("EmpresaId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TaxaEntrega")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("TempoEntregaMinutos")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Uf")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmpresaId");
+
+                    b.ToTable("RegioesEntregas");
+                });
+
             modelBuilder.Entity("Comanda.Dominio.Usuarios.Entidades.Usuario", b =>
                 {
                     b.Property<int>("Id")
@@ -942,6 +981,17 @@ namespace Comanda.Infra.Migrations
                     b.Navigation("Produto");
                 });
 
+            modelBuilder.Entity("Comanda.Dominio.RegioesEntregas.Entidades.RegiaoEntrega", b =>
+                {
+                    b.HasOne("Comanda.Dominio.Empresas.Entidades.Empresa", "Empresa")
+                        .WithMany("RegioesEntrega")
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Empresa");
+                });
+
             modelBuilder.Entity("Comanda.Dominio.Usuarios.Entidades.Usuario", b =>
                 {
                     b.HasOne("Comanda.Dominio.Empresas.Entidades.Empresa", "Empresa")
@@ -996,6 +1046,8 @@ namespace Comanda.Infra.Migrations
                     b.Navigation("Pedidos");
 
                     b.Navigation("Produtos");
+
+                    b.Navigation("RegioesEntrega");
 
                     b.Navigation("Usuarios");
                 });
