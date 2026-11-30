@@ -14,6 +14,7 @@ using Comanda.Dominio.PedidosItensAdicionais.Entidades;
 using Comanda.Dominio.Produtos.Entidades;
 using Comanda.Dominio.ProdutosGruposAdicionais.Entidades;
 using Comanda.Dominio.ProdutosVariacoes.Entidades;
+using Comanda.Dominio.RegioesEntregas.Entidades;
 using Comanda.Dominio.Usuarios.Entidades;
 using Comanda.Dominio.UsuariosCredenciais.Entidades;
 using Microsoft.EntityFrameworkCore;
@@ -52,5 +53,6 @@ namespace Comanda.Infra.Data
         public DbSet<Pedido> Pedidos { get; set; }
         public DbSet<PedidoItem> PedidoItens { get; set; }
         public DbSet<PedidoItemAdicional> PedidosItensAdicionais { get; set; }
+        public DbSet<RegiaoEntrega> RegioesEntregas { get; set; }
     }
 }
