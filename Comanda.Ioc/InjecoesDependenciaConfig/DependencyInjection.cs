@@ -106,6 +106,12 @@ using Comanda.Dominio.RegioesEntregas.Servicos.Interfaces;
 using Comanda.Dominio.RegioesEntregas.Servicos;
 using Comanda.Aplicacao.RegioesEntregas.Servicos.Interfaces;
 using Comanda.Aplicacao.RegioesEntregas.Servicos;
+using Comanda.Dominio.Integracoes.ViaCep.Repositorios.Interfaces;
+using Comanda.Infra.Integracoes.ViaCep.Repositorios;
+using Comanda.Dominio.Integracoes.ViaCep.Servicos;
+using Comanda.Dominio.Integracoes.ViaCep.Servicos.Interfaces;
+using Comanda.Aplicacao.Integracoes.ViaCep.Servicos.Interfaces;
+using Comanda.Aplicacao.Integracoes.ViaCep.Servicos;
 
 namespace Comanda.Ioc.InjecoesDependenciaConfig
 {
@@ -145,6 +151,7 @@ namespace Comanda.Ioc.InjecoesDependenciaConfig
             services.AddScoped<IPedidoItemRepositorio, PedidoItemRepositorio>();
             services.AddScoped<IPedidoItemAdicionalRepositorio, PedidoItemAdicionalRepositorio>();
             services.AddScoped<IRegiaoEntregaRepositorio, RegiaoEntregaRepositorio>();
+            services.AddHttpClient<IViaCepRepositorio, ViaCepRepositorio>();
 
             // Serviços
             services.AddScoped<IAutenticacaoServico, AutenticacaoServico>();
@@ -167,6 +174,7 @@ namespace Comanda.Ioc.InjecoesDependenciaConfig
             services.AddScoped<IPedidoItemServico, PedidoItemServico>();
             services.AddScoped<IPedidoItemAdicionalServico, PedidoItemAdicionalServico>();
             services.AddScoped<IRegiaoEntregaServico, RegiaoEntregaServico>();
+            services.AddScoped<IViaCepServico, ViaCepServico>();
 
             // Aplicação
             services.AddScoped<IEmpresaAppServico, EmpresaAppServico>();
@@ -181,6 +189,7 @@ namespace Comanda.Ioc.InjecoesDependenciaConfig
             services.AddScoped<IMesaAppServico, MesaAppServico>();
             services.AddScoped<IPedidoAppServico, PedidoAppServico>();
             services.AddScoped<IRegiaoEntregaAppServico, RegiaoEntregaAppServico>();
+            services.AddScoped<IViaCepAppServico, ViaCepAppServico>();
 
             return services;
         }
