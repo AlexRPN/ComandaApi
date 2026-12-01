@@ -1,0 +1,74 @@
+﻿
+using Comanda.Aplicacao.RegioesEntregas.Servicos.Interfaces;
+using Comanda.Aplicacao.Transacoes.Interfaces;
+using Comanda.DataTransfer.RegioesEntregas.Request;
+using Comanda.DataTransfer.RegioesEntregas.Response;
+using Comanda.Dominio.Empresas.Servicos.Interfaces;
+using Comanda.Dominio.RegioesEntregas.Comandos;
+using Comanda.Dominio.RegioesEntregas.Servicos.Interfaces;
+using Mapster;
+using Microsoft.Extensions.Logging;
+
+namespace Comanda.Aplicacao.RegioesEntregas.Servicos
+{
+    public class RegiaoEntregaAppServico : IRegiaoEntregaAppServico
+    {
+        private readonly IRegiaoEntregaServico regiaoEntregaServico;
+        private readonly IEmpresaServico empresaServico;
+        private readonly ILogger<RegiaoEntregaAppServico> logger;
+        private readonly IUnitOfWork unitOfWork;
+        public RegiaoEntregaAppServico(IRegiaoEntregaServico regiaoEntregaServico,
+                                       IEmpresaServico empresaServico,
+                                       ILogger<RegiaoEntregaAppServico> logger,
+                                       IUnitOfWork unitOfWork)
+        {
+            this.regiaoEntregaServico = regiaoEntregaServico;
+            this.empresaServico = empresaServico;
+            this.logger = logger;
+            this.unitOfWork = unitOfWork;
+        }
+
+        public async Task<List<RegiaoEntregaResponse>> InserirAsync(List<RegiaoEntregaRequest> request, CancellationToken cancellationToken)
+        {
+            try
+            {
+                if (request is null || request.Count == 0)
+                {
+                    throw new ArgumentException("Informe ao menos uma região de entrega.");
+                }
+
+                await unitOfWork.BeginTransactionAsync(cancellationToken);
+                logger.LogInformation("Iniciando inserção das regiões de entrega!");
+
+                int empresaId = request[0].EmpresaId;
+
+                if (request.Any(x => x.EmpresaId != empresaId))
+                {
+                    throw new ArgumentException("Todas as regiões devem pertencer à mesma empresa.");
+                }
+
+                logger.LogInformation($"Validando empresa {empresaId}!");
+                await empresaServico.RecuperarAsync(empresaId, cancellationToken);
+
+                List<RegiaoEntregaComando> comando = request.Adapt<List<RegiaoEntregaComando>>();
+
+                var regiaoEntrega = await regiaoEntregaServico.InserirAsync(comando, cancellationToken);
+                logger.LogInformation("Regiões de entrega cadastradas com sucesso!");
+
+                await unitOfWork.CommitAsync(cancellationToken);
+                await unitOfWork.CommitTransactionAsync(cancellationToken);
+
+                List<RegiaoEntregaResponse> response = regiaoEntrega.Adapt<List<RegiaoEntregaResponse>>();
+
+                return response;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Erro ao cadastrar as regiões de entrega!");
+                await unitOfWork.RollbackTransactionAsync(cancellationToken);
+
+                throw new ArgumentException("Erro ao cadastrar as regiões de entrega!", ex);
+            }
+        }
+    }
+}

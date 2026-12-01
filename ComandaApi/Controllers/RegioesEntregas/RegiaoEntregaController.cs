@@ -1,0 +1,33 @@
+﻿using Comanda.Aplicacao.RegioesEntregas.Servicos.Interfaces;
+using Comanda.DataTransfer.RegioesEntregas.Request;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace ComandaApi.Controllers.RegioesEntregas
+{
+    [ApiController]
+    [Route("api/regioes-entregas")]
+    public class RegiaoEntregaController : ControllerBase
+    {
+        private readonly IRegiaoEntregaAppServico regiaoEntregaAppServico;
+        public RegiaoEntregaController(IRegiaoEntregaAppServico regiaoEntregaAppServico)
+        {
+            this.regiaoEntregaAppServico = regiaoEntregaAppServico;
+        }
+
+        /// <summary>
+        /// Cadastra as regiões de entrega
+        /// </summary>
+        /// <param name="request"></param>
+        /// <param name="cancellationToken"></param>
+        /// <returns></returns>
+        [HttpPost]
+        [Authorize]
+        [Route("inserir")]
+        public async Task<ActionResult> InserirAsync(List<RegiaoEntregaRequest> request, CancellationToken cancellationToken)
+        {
+            var response = await regiaoEntregaAppServico.InserirAsync(request, cancellationToken);
+            return Ok(response);
+        }
+    }
+}

@@ -100,6 +100,12 @@ using Microsoft.EntityFrameworkCore;
 using Mapster;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Comanda.Dominio.RegioesEntregas.Repositorios.Interfaces;
+using Comanda.Infra.RegioesEntregas.Repositorios;
+using Comanda.Dominio.RegioesEntregas.Servicos.Interfaces;
+using Comanda.Dominio.RegioesEntregas.Servicos;
+using Comanda.Aplicacao.RegioesEntregas.Servicos.Interfaces;
+using Comanda.Aplicacao.RegioesEntregas.Servicos;
 
 namespace Comanda.Ioc.InjecoesDependenciaConfig
 {
@@ -138,6 +144,7 @@ namespace Comanda.Ioc.InjecoesDependenciaConfig
             services.AddScoped<IPedidoRepositorio, PedidoRepositorio>();
             services.AddScoped<IPedidoItemRepositorio, PedidoItemRepositorio>();
             services.AddScoped<IPedidoItemAdicionalRepositorio, PedidoItemAdicionalRepositorio>();
+            services.AddScoped<IRegiaoEntregaRepositorio, RegiaoEntregaRepositorio>();
 
             // Serviços
             services.AddScoped<IAutenticacaoServico, AutenticacaoServico>();
@@ -159,6 +166,7 @@ namespace Comanda.Ioc.InjecoesDependenciaConfig
             services.AddScoped<IPedidoServico, PedidoServico>();
             services.AddScoped<IPedidoItemServico, PedidoItemServico>();
             services.AddScoped<IPedidoItemAdicionalServico, PedidoItemAdicionalServico>();
+            services.AddScoped<IRegiaoEntregaServico, RegiaoEntregaServico>();
 
             // Aplicação
             services.AddScoped<IEmpresaAppServico, EmpresaAppServico>();
@@ -172,6 +180,7 @@ namespace Comanda.Ioc.InjecoesDependenciaConfig
             services.AddScoped<IUsuarioCredencialAppServico, UsuarioCredencialAppServico>();
             services.AddScoped<IMesaAppServico, MesaAppServico>();
             services.AddScoped<IPedidoAppServico, PedidoAppServico>();
+            services.AddScoped<IRegiaoEntregaAppServico, RegiaoEntregaAppServico>();
 
             return services;
         }
