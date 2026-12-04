@@ -40,6 +40,7 @@ namespace Comanda.Dominio.Utils.Autenticacoes.Servicos
             {
                 new Claim("NomeUsuario", usuarioCredencial.NomeUsuario),
                 new Claim("Email", usuarioCredencial.Usuario.Email),
+                new Claim(ClaimTypes.Role, usuarioCredencial.Usuario.Perfil.ToString()),
                 new Claim("UsuarioId", usuarioCredencial.UsuarioId.ToString())
             };
 
