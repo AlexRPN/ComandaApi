@@ -1,4 +1,6 @@
 ﻿using System.Linq.Expressions;
+using Comanda.Dominio.Usuarios.Comandos;
+using Comanda.Dominio.Usuarios.Entidades;
 using Comanda.Dominio.UsuariosCredenciais.Comandos;
 using Comanda.Dominio.UsuariosCredenciais.Entidades;
 using Comanda.Dominio.UsuariosCredenciais.Repositorios.Interfaces;
@@ -204,6 +206,13 @@ namespace Comanda.Dominio.Testes.UsuariosCredenciais.Servicos
                     Senha = usuarioCredencialComando.Senha
                 };
                 var credencial = CriarCredencial(usuarioCredencialComando.UsuarioId, usuarioCredencialComando.NomeUsuario);
+                credencial.Usuario = new Usuario(new UsuarioComando
+                {
+                    EmpresaId = usuarioCredencialComando.EmpresaId,
+                    Nome = "Usuário de teste",
+                    Cpf = "12345678901",
+                    Email = "teste@example.com"
+                });
                 usuarioCredencialRepositorioMock
                     .RecuperarPorNomeUsuarioAsync(comando.NomeUsuario, cancellationToken)
                     .Returns(credencial);
@@ -219,6 +228,7 @@ namespace Comanda.Dominio.Testes.UsuariosCredenciais.Servicos
 
                 // Assert
                 resultado.NomeUsuario.Should().Be(credencial.NomeUsuario);
+                resultado.EmpresaId.Should().Be(credencial.Usuario.EmpresaId);
                 resultado.Token.Should().Be("token-gerado");
                 resultado.DataAcesso.Should().BeCloseTo(DateTime.Now, TimeSpan.FromSeconds(1));
                 autenticacaoServico.Received(1)

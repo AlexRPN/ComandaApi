@@ -66,6 +66,8 @@ namespace Comanda.Dominio.UsuariosCredenciais.Servicos
 
             var dadosLogin = new UsuarioCredencialComando()
             {
+                UsuarioId = usuarioCredencial.UsuarioId,
+                EmpresaId = usuarioCredencial.Usuario.EmpresaId,
                 NomeUsuario = usuarioCredencial.NomeUsuario,
                 DataAcesso = DateTime.Now,
                 Token = token
