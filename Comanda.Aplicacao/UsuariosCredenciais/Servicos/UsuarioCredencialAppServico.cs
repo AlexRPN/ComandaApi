@@ -91,7 +91,7 @@ namespace Comanda.Aplicacao.UsuariosCredenciais.Servicos
             catch (Exception ex)
             {
                 logger.LogError(ex, "Erro ao realizar login do usuário.");
-                throw new Exception("Erro ao realizar login do usuário! Verifique as credenciais informadas.", ex);
+                throw;
             }
         }
     }

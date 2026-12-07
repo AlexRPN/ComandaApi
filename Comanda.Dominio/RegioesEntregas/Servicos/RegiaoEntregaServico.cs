@@ -1,9 +1,12 @@
 ﻿
 using Comanda.Dominio.RegioesEntregas.Comandos;
 using Comanda.Dominio.RegioesEntregas.Entidades;
+using Comanda.Dominio.RegioesEntregas.Repositorios.Filtros;
 using Comanda.Dominio.RegioesEntregas.Repositorios.Interfaces;
 using Comanda.Dominio.RegioesEntregas.Servicos.Interfaces;
+using Comanda.Dominio.Utils.Consultas;
 using Comanda.Dominio.Utils.Enumeradores;
+using Comanda.Dominio.Utils.Filtros.Enumeradores;
 
 namespace Comanda.Dominio.RegioesEntregas.Servicos
 {
@@ -13,6 +16,11 @@ namespace Comanda.Dominio.RegioesEntregas.Servicos
         public RegiaoEntregaServico(IRegiaoEntregaRepositorio regiaoEntregaRepositorio)
         {
             this.regiaoEntregaRepositorio = regiaoEntregaRepositorio;
+        }
+
+        public async Task<IQueryable<RegiaoEntrega>> FiltrarAsync(RegiaoEntregaListarFiltro filtro, CancellationToken cancellationToken)
+        {
+            return await regiaoEntregaRepositorio.FiltrarAsync(filtro, cancellationToken);
         }
 
         public async Task<List<RegiaoEntrega>> InserirAsync(List<RegiaoEntregaComando> comando, CancellationToken cancellationToken)
@@ -60,6 +68,16 @@ namespace Comanda.Dominio.RegioesEntregas.Servicos
             }
 
             return regioesCadastradas;
+        }
+
+        public async Task<PaginacaoConsulta<RegiaoEntrega>> ListarPaginadoAsync(IQueryable<RegiaoEntrega> query, 
+                                                                                int qt, 
+                                                                                int pg, 
+                                                                                string cpOrd, 
+                                                                                TipoOrdenacaoEnum tpOrd, 
+                                                                                CancellationToken cancellationToken)
+        {
+            return await regiaoEntregaRepositorio.ListarPaginadoAsync(query, qt, pg, cpOrd, tpOrd, cancellationToken);
         }
     }
 }

@@ -39,8 +39,18 @@ namespace ComandaApi.Controllers.Login
         [Route("login")]
         public async Task<ActionResult> LoginAsync([FromBody] UsuarioCredencialLoginRequest request, CancellationToken cancellationToken)
         {
-            var response = await usuarioCredencialAppServico.LoginAsync(request, cancellationToken);
-            return Ok(response);
+            try
+            {
+                var response = await usuarioCredencialAppServico.LoginAsync(request, cancellationToken);
+                return Ok(response);
+            }
+            catch (ArgumentException ex)
+            {
+                return Unauthorized(new
+                {
+                    Mensagem = ex.Message
+                });
+            }
         }
     }
 }
