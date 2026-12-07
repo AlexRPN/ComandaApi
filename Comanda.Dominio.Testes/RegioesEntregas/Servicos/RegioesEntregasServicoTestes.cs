@@ -1,10 +1,14 @@
 ﻿
 using Comanda.Dominio.RegioesEntregas.Comandos;
 using Comanda.Dominio.RegioesEntregas.Entidades;
+using Comanda.Dominio.RegioesEntregas.Repositorios.Filtros;
 using Comanda.Dominio.RegioesEntregas.Repositorios.Interfaces;
 using Comanda.Dominio.RegioesEntregas.Servicos;
+using Comanda.Dominio.Utils.Consultas;
 using Comanda.Dominio.Utils.Enumeradores;
+using Comanda.Dominio.Utils.Filtros.Enumeradores;
 using FizzWare.NBuilder;
+using FluentAssertions;
 using NSubstitute;
 
 namespace Comanda.Dominio.Testes.RegioesEntregas.Servicos
@@ -115,6 +119,88 @@ namespace Comanda.Dominio.Testes.RegioesEntregas.Servicos
                 Assert.Equal("Erro ao cadastrar as regiões de entrega!", excecao.Message);
                 await regiaoEntregaRepositorioMock.Received(1)
                     .InserirAsync(Arg.Any<List<RegiaoEntrega>>(), Arg.Any<CancellationToken>());
+            }
+        }
+
+        public class FiltrarAsyncMetodo : RegioesEntregasServicoTestes
+        {
+            [Fact]
+            public async Task Quando_RegioesExistirem_Espero_RetornarRegioesFiltradas()
+            {
+                // Arrange
+                var filtro = new RegiaoEntregaListarFiltro
+                {
+                    EmpresaId = comando.EmpresaId,
+                    Uf = comando.Uf,
+                    Cidade = comando.Cidade,
+                    Bairro = comando.Bairro
+                };
+
+                var regioes = new List<RegiaoEntrega>
+                {
+                    new RegiaoEntrega(comando)
+                }.AsQueryable();
+
+                regiaoEntregaRepositorioMock
+                    .FiltrarAsync(filtro, Arg.Any<CancellationToken>())
+                    .Returns(regioes);
+
+                // Act
+                var resultado = await sut.FiltrarAsync(filtro, CancellationToken.None);
+
+                // Assert
+                resultado.Should().BeSameAs(regioes);
+                resultado.Should().ContainSingle();
+                await regiaoEntregaRepositorioMock.Received(1)
+                    .FiltrarAsync(filtro, Arg.Any<CancellationToken>());
+            }
+        }
+
+        public class ListarPaginadoAsyncMetodo : RegioesEntregasServicoTestes
+        {
+            [Fact]
+            public async Task Quando_RegioesExistirem_Espero_RetornarRegioesPaginadas()
+            {
+                // Arrange
+                var regioes = new List<RegiaoEntrega>
+                {
+                    new RegiaoEntrega(comando)
+                }.AsQueryable();
+
+                var paginacaoEsperada = new PaginacaoConsulta<RegiaoEntrega>
+                {
+                    Total = 1,
+                    Registros = regioes.ToList()
+                };
+
+                regiaoEntregaRepositorioMock
+                    .ListarPaginadoAsync(regioes,
+                                         10,
+                                         1,
+                                         "Bairro",
+                                         TipoOrdenacaoEnum.Asc,
+                                         Arg.Any<CancellationToken>())
+                    .Returns(paginacaoEsperada);
+
+                // Act
+                var resultado = await sut.ListarPaginadoAsync(regioes,
+                                                               10,
+                                                               1,
+                                                               "Bairro",
+                                                               TipoOrdenacaoEnum.Asc,
+                                                               CancellationToken.None);
+
+                // Assert
+                resultado.Should().BeSameAs(paginacaoEsperada);
+                resultado.Total.Should().Be(1);
+                resultado.Registros.Should().ContainSingle();
+                await regiaoEntregaRepositorioMock.Received(1)
+                    .ListarPaginadoAsync(regioes,
+                                         10,
+                                         1,
+                                         "Bairro",
+                                         TipoOrdenacaoEnum.Asc,
+                                         Arg.Any<CancellationToken>());
             }
         }
     }

@@ -29,5 +29,15 @@ namespace ComandaApi.Controllers.RegioesEntregas
             var response = await regiaoEntregaAppServico.InserirAsync(request, cancellationToken);
             return Ok(response);
         }
+
+        [HttpGet]
+        [Authorize]
+        [Route("listar")]
+        public async Task<ActionResult> ListarAsync([FromQuery] RegiaoEntregaListarRequest request, 
+                                                               CancellationToken cancellationToken)
+        {
+            var response = await regiaoEntregaAppServico.ListarAsync(request, cancellationToken);
+            return Ok(response);
+        }
     }
 }

@@ -5,7 +5,10 @@ using Comanda.DataTransfer.RegioesEntregas.Request;
 using Comanda.DataTransfer.RegioesEntregas.Response;
 using Comanda.Dominio.Empresas.Servicos.Interfaces;
 using Comanda.Dominio.RegioesEntregas.Comandos;
+using Comanda.Dominio.RegioesEntregas.Entidades;
+using Comanda.Dominio.RegioesEntregas.Repositorios.Filtros;
 using Comanda.Dominio.RegioesEntregas.Servicos.Interfaces;
+using Comanda.Dominio.Utils.Consultas;
 using Mapster;
 using Microsoft.Extensions.Logging;
 
@@ -69,6 +72,22 @@ namespace Comanda.Aplicacao.RegioesEntregas.Servicos
 
                 throw new ArgumentException("Erro ao cadastrar as regiões de entrega!", ex);
             }
+        }
+
+        public async Task<PaginacaoConsulta<RegiaoEntregaResponse>> ListarAsync(RegiaoEntregaListarRequest request, CancellationToken cancellationToken)
+        {
+            RegiaoEntregaListarFiltro filtro = request.Adapt<RegiaoEntregaListarFiltro>();
+            IQueryable<RegiaoEntrega> query = regiaoEntregaServico.FiltrarAsync(filtro, cancellationToken).Result;
+
+            PaginacaoConsulta<RegiaoEntrega> regioesEntregas = await regiaoEntregaServico.ListarPaginadoAsync(query, 
+                                                                                                              request.Qt, 
+                                                                                                              request.Pg,           
+                                                                                                              request.CpOrd, 
+                                                                                                              request.TpOrd, 
+                                                                                                              cancellationToken);
+
+            PaginacaoConsulta<RegiaoEntregaResponse> response = regioesEntregas.Adapt<PaginacaoConsulta<RegiaoEntregaResponse>>();
+            return response;
         }
     }
 }
