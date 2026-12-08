@@ -18,6 +18,25 @@ namespace Comanda.Dominio.RegioesEntregas.Servicos
             this.regiaoEntregaRepositorio = regiaoEntregaRepositorio;
         }
 
+        public async Task<RegiaoEntrega> EditarAsync(RegiaoEntregaEditarComando comando, CancellationToken cancellationToken)
+        {
+            var regiaoEntrega = await regiaoEntregaRepositorio.RecuperarAsync(x => x.Id == comando.Id && 
+                                                                              x.EmpresaId == comando.EmpresaId, 
+                                                                              cancellationToken);
+
+            if (regiaoEntrega == null)
+            {
+                throw new ArgumentException("Região de entrega não encontrada!");
+            }
+
+            regiaoEntrega.SetTaxaEntrega(comando.TaxaEntrega);
+            regiaoEntrega.SetTempoEntregaMinutos(comando.TempoEntregaMinutos);
+
+            var regiaoEntregaEditada = await regiaoEntregaRepositorio.EditarAsync(regiaoEntrega, cancellationToken);
+
+            return regiaoEntregaEditada;
+        }
+
         public async Task<IQueryable<RegiaoEntrega>> FiltrarAsync(RegiaoEntregaListarFiltro filtro, CancellationToken cancellationToken)
         {
             return await regiaoEntregaRepositorio.FiltrarAsync(filtro, cancellationToken);

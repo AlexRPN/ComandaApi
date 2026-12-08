@@ -16,6 +16,7 @@ namespace Comanda.Aplicacao.RegioesEntregas.Profile
             config.NewConfig<RegiaoEntregaComando, RegiaoEntregaResponse>();
             config.NewConfig<RegiaoEntregaListarRequest, RegiaoEntregaListarFiltro>();
             config.NewConfig<RegiaoEntrega, RegiaoEntregaResponse>();
+            config.NewConfig<RegiaoEntregaEditarRequest, RegiaoEntregaEditarComando>();
         }
     }
 }
