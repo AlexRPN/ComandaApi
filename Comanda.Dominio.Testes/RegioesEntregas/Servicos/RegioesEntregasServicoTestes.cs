@@ -203,5 +203,138 @@ namespace Comanda.Dominio.Testes.RegioesEntregas.Servicos
                                          Arg.Any<CancellationToken>());
             }
         }
+
+        public class EditarAsyncMetodo : RegioesEntregasServicoTestes
+        {
+            [Fact]
+            public async Task Quando_RegiaoExistir_Espero_RetornarRegiaoEditada()
+            {
+                var regiaoExistente = new RegiaoEntrega(comando);
+                var comandoEdicao = new RegiaoEntregaEditarComando
+                {
+                    Id = 1,
+                    EmpresaId = comando.EmpresaId,
+                    TempoEntregaMinutos = 25,
+                    TaxaEntrega = 12.50m
+                };
+                regiaoEntregaRepositorioMock
+                    .RecuperarAsync(Arg.Any<System.Linq.Expressions.Expression<Func<RegiaoEntrega, bool>>>(),
+                                    Arg.Any<CancellationToken>())
+                    .Returns(regiaoExistente);
+                regiaoEntregaRepositorioMock
+                    .EditarAsync(regiaoExistente, Arg.Any<CancellationToken>())
+                    .Returns(regiaoExistente);
+
+                var resultado = await sut.EditarAsync(comandoEdicao, CancellationToken.None);
+
+                resultado.Should().BeSameAs(regiaoExistente);
+                resultado.TempoEntregaMinutos.Should().Be(comandoEdicao.TempoEntregaMinutos);
+                resultado.TaxaEntrega.Should().Be(comandoEdicao.TaxaEntrega);
+                await regiaoEntregaRepositorioMock.Received(1)
+                    .RecuperarAsync(Arg.Any<System.Linq.Expressions.Expression<Func<RegiaoEntrega, bool>>>(),
+                                    Arg.Any<CancellationToken>());
+                await regiaoEntregaRepositorioMock.Received(1)
+                    .EditarAsync(regiaoExistente, Arg.Any<CancellationToken>());
+            }
+
+            [Fact]
+            public async Task Quando_RegiaoNaoExistir_Espero_ArgumentException()
+            {
+                var comandoEdicao = new RegiaoEntregaEditarComando
+                {
+                    Id = 1,
+                    EmpresaId = comando.EmpresaId,
+                    TempoEntregaMinutos = 25,
+                    TaxaEntrega = 12.50m
+                };
+                regiaoEntregaRepositorioMock
+                    .RecuperarAsync(Arg.Any<System.Linq.Expressions.Expression<Func<RegiaoEntrega, bool>>>(),
+                                    Arg.Any<CancellationToken>())
+                    .Returns(Task.FromResult<RegiaoEntrega?>(null));
+
+                var excecao = await Assert.ThrowsAsync<ArgumentException>(
+                    () => sut.EditarAsync(comandoEdicao, CancellationToken.None));
+
+                excecao.Message.Should().Be("Região de entrega não encontrada!");
+                await regiaoEntregaRepositorioMock.DidNotReceive()
+                    .EditarAsync(Arg.Any<RegiaoEntrega>(), Arg.Any<CancellationToken>());
+            }
+
+            [Theory]
+            [InlineData(0)]
+            [InlineData(-1)]
+            public async Task Quando_TempoEntregaForInvalido_Espero_ArgumentException(int tempoEntregaMinutos)
+            {
+                var regiaoExistente = new RegiaoEntrega(comando);
+                var comandoEdicao = new RegiaoEntregaEditarComando
+                {
+                    Id = 1,
+                    EmpresaId = comando.EmpresaId,
+                    TempoEntregaMinutos = tempoEntregaMinutos,
+                    TaxaEntrega = 12.50m
+                };
+                regiaoEntregaRepositorioMock
+                    .RecuperarAsync(Arg.Any<System.Linq.Expressions.Expression<Func<RegiaoEntrega, bool>>>(),
+                                    Arg.Any<CancellationToken>())
+                    .Returns(regiaoExistente);
+
+                var excecao = await Assert.ThrowsAsync<ArgumentException>(
+                    () => sut.EditarAsync(comandoEdicao, CancellationToken.None));
+
+                excecao.Message.Should().Be("O tempo de entrega deve ser maior que zero!");
+                await regiaoEntregaRepositorioMock.DidNotReceive()
+                    .EditarAsync(Arg.Any<RegiaoEntrega>(), Arg.Any<CancellationToken>());
+            }
+
+            [Fact]
+            public async Task Quando_TaxaEntregaForNegativa_Espero_ArgumentException()
+            {
+                var regiaoExistente = new RegiaoEntrega(comando);
+                var comandoEdicao = new RegiaoEntregaEditarComando
+                {
+                    Id = 1,
+                    EmpresaId = comando.EmpresaId,
+                    TempoEntregaMinutos = 25,
+                    TaxaEntrega = -0.01m
+                };
+                regiaoEntregaRepositorioMock
+                    .RecuperarAsync(Arg.Any<System.Linq.Expressions.Expression<Func<RegiaoEntrega, bool>>>(),
+                                    Arg.Any<CancellationToken>())
+                    .Returns(regiaoExistente);
+
+                var excecao = await Assert.ThrowsAsync<ArgumentException>(
+                    () => sut.EditarAsync(comandoEdicao, CancellationToken.None));
+
+                excecao.Message.Should().Be("A taxa de entrega não pode ser menor que zero!");
+                await regiaoEntregaRepositorioMock.DidNotReceive()
+                    .EditarAsync(Arg.Any<RegiaoEntrega>(), Arg.Any<CancellationToken>());
+            }
+
+            [Fact]
+            public async Task Quando_TaxaEntregaForZero_Espero_RegiaoEditada()
+            {
+                var regiaoExistente = new RegiaoEntrega(comando);
+                var comandoEdicao = new RegiaoEntregaEditarComando
+                {
+                    Id = 1,
+                    EmpresaId = comando.EmpresaId,
+                    TempoEntregaMinutos = 25,
+                    TaxaEntrega = 0m
+                };
+                regiaoEntregaRepositorioMock
+                    .RecuperarAsync(Arg.Any<System.Linq.Expressions.Expression<Func<RegiaoEntrega, bool>>>(),
+                                    Arg.Any<CancellationToken>())
+                    .Returns(regiaoExistente);
+                regiaoEntregaRepositorioMock
+                    .EditarAsync(regiaoExistente, Arg.Any<CancellationToken>())
+                    .Returns(regiaoExistente);
+
+                var resultado = await sut.EditarAsync(comandoEdicao, CancellationToken.None);
+
+                resultado.TaxaEntrega.Should().Be(0m);
+                await regiaoEntregaRepositorioMock.Received(1)
+                    .EditarAsync(regiaoExistente, Arg.Any<CancellationToken>());
+            }
+        }
     }
 }

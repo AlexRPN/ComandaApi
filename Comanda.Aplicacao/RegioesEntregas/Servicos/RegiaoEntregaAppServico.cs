@@ -31,6 +31,40 @@ namespace Comanda.Aplicacao.RegioesEntregas.Servicos
             this.unitOfWork = unitOfWork;
         }
 
+        public async Task<RegiaoEntregaResponse> EditarAsync(RegiaoEntregaEditarRequest request, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await unitOfWork.BeginTransactionAsync(cancellationToken);
+                logger.LogInformation("Iniciando edição da região de entrega!");
+
+                if (request is null)
+                {
+                    throw new ArgumentException("Informe a região de entrega a ser editada!");
+                }
+
+                RegiaoEntregaEditarComando comando = request.Adapt<RegiaoEntregaEditarComando>();
+
+                var regiaoEntrega = await regiaoEntregaServico.EditarAsync(comando, cancellationToken);
+
+                logger.LogInformation("Região de entrega editada com sucesso!");
+                await unitOfWork.CommitAsync(cancellationToken);
+                await unitOfWork.CommitTransactionAsync(cancellationToken);
+
+                RegiaoEntregaResponse response = regiaoEntrega.Adapt<RegiaoEntregaResponse>();
+                response.Mensagem = "Região de entrega editada com sucesso!";
+
+                return response;
+
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Erro ao editar a região de entrega!");
+                await unitOfWork.RollbackTransactionAsync(cancellationToken);
+                throw;
+            }
+        }
+
         public async Task<List<RegiaoEntregaResponse>> InserirAsync(List<RegiaoEntregaRequest> request, CancellationToken cancellationToken)
         {
             try

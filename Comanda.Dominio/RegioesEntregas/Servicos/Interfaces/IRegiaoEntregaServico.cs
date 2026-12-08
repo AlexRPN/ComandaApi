@@ -10,6 +10,7 @@ namespace Comanda.Dominio.RegioesEntregas.Servicos.Interfaces
     public interface IRegiaoEntregaServico
     {
         Task<List<RegiaoEntrega>> InserirAsync(List<RegiaoEntregaComando> comando, CancellationToken cancellationToken);
+        Task<RegiaoEntrega> EditarAsync(RegiaoEntregaEditarComando comando, CancellationToken cancellationToken);
         Task<PaginacaoConsulta<RegiaoEntrega>> ListarPaginadoAsync(IQueryable<RegiaoEntrega> query, 
                                                                    int qt, 
                                                                    int pg, 

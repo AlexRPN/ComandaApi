@@ -13,5 +13,6 @@ namespace Comanda.DataTransfer.RegioesEntregas.Response
         public int TempoEntregaMinutos { get; set; }
         public decimal TaxaEntrega { get; set; }
         public StatusEnum Status { get; set; }
+        public string Mensagem { get; set; }
     }
 }

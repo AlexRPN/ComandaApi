@@ -30,6 +30,21 @@ namespace ComandaApi.Controllers.RegioesEntregas
             return Ok(response);
         }
 
+        /// <summary>
+        /// Edita as regiões de entrega
+        /// </summary>
+        /// <param name="request"></param>
+        /// <param name="cancellationToken"></param>
+        /// <returns></returns>
+        [HttpPut]
+        [Authorize]
+        [Route("editar")]
+        public async Task<ActionResult> EditarAsync(RegiaoEntregaEditarRequest request, CancellationToken cancellationToken)
+        {
+            var response = await regiaoEntregaAppServico.EditarAsync(request, cancellationToken);
+            return Ok(response);
+        }
+
         [HttpGet]
         [Authorize]
         [Route("listar")]
