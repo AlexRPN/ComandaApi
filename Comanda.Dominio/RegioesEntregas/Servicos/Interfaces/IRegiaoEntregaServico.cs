@@ -11,6 +11,7 @@ namespace Comanda.Dominio.RegioesEntregas.Servicos.Interfaces
     {
         Task<List<RegiaoEntrega>> InserirAsync(List<RegiaoEntregaComando> comando, CancellationToken cancellationToken);
         Task<RegiaoEntrega> EditarAsync(RegiaoEntregaEditarComando comando, CancellationToken cancellationToken);
+        Task<RegiaoEntrega> AlterarStatusAsync(RegiaoEntregaAlterarStatusComando comando, CancellationToken cancellationToken);
         Task<PaginacaoConsulta<RegiaoEntrega>> ListarPaginadoAsync(IQueryable<RegiaoEntrega> query, 
                                                                    int qt, 
                                                                    int pg, 

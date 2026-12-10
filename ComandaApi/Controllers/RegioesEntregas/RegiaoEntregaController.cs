@@ -22,7 +22,7 @@ namespace ComandaApi.Controllers.RegioesEntregas
         /// <param name="cancellationToken"></param>
         /// <returns></returns>
         [HttpPost]
-        [Authorize]
+        [Authorize(Roles = "Gerente, Administrador")]
         [Route("inserir")]
         public async Task<ActionResult> InserirAsync(List<RegiaoEntregaRequest> request, CancellationToken cancellationToken)
         {
@@ -37,7 +37,7 @@ namespace ComandaApi.Controllers.RegioesEntregas
         /// <param name="cancellationToken"></param>
         /// <returns></returns>
         [HttpPut]
-        [Authorize]
+        [Authorize(Roles = "Gerente, Administrador")]
         [Route("editar")]
         public async Task<ActionResult> EditarAsync(RegiaoEntregaEditarRequest request, CancellationToken cancellationToken)
         {
@@ -52,6 +52,21 @@ namespace ComandaApi.Controllers.RegioesEntregas
                                                                CancellationToken cancellationToken)
         {
             var response = await regiaoEntregaAppServico.ListarAsync(request, cancellationToken);
+            return Ok(response);
+        }
+
+        /// <summary>
+        /// Altera o status da região de entrega
+        /// </summary>
+        /// <param name="request"></param>
+        /// <param name="cancellationToken"></param>
+        /// <returns></returns>
+        [HttpPatch]
+        [Authorize(Roles = "Gerente, Administrador")]
+        [Route("alterar-status")]
+        public async Task<ActionResult> AlterarStatusAsync(RegiaoEntregaAlterarStatusRequest request, CancellationToken cancellationToken)
+        {
+            var response = await regiaoEntregaAppServico.AlterarStatusAsync(request, cancellationToken);
             return Ok(response);
         }
     }

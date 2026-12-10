@@ -9,6 +9,7 @@ namespace Comanda.Aplicacao.RegioesEntregas.Servicos.Interfaces
     {
         Task<List<RegiaoEntregaResponse>> InserirAsync(List<RegiaoEntregaRequest> request, CancellationToken cancellationToken);
         Task<RegiaoEntregaResponse> EditarAsync(RegiaoEntregaEditarRequest request, CancellationToken cancellationToken);
+        Task<RegiaoEntregaResponse> AlterarStatusAsync(RegiaoEntregaAlterarStatusRequest request, CancellationToken cancellationToken);
         Task<PaginacaoConsulta<RegiaoEntregaResponse>> ListarAsync(RegiaoEntregaListarRequest request, 
                                                                    CancellationToken cancellationToken);
     }
