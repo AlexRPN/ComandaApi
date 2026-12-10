@@ -31,6 +31,37 @@ namespace Comanda.Aplicacao.RegioesEntregas.Servicos
             this.unitOfWork = unitOfWork;
         }
 
+        public async Task<RegiaoEntregaResponse> AlterarStatusAsync(RegiaoEntregaAlterarStatusRequest request, 
+                                                              CancellationToken cancellationToken)
+        {
+            try
+            {
+                logger.LogInformation("Iniciando alteração de status da região entrega!");
+                await unitOfWork.BeginTransactionAsync(cancellationToken);
+
+                RegiaoEntregaAlterarStatusComando comando = request.Adapt<RegiaoEntregaAlterarStatusComando>();
+
+                var regiaoStatusAlterado = await regiaoEntregaServico.AlterarStatusAsync(comando, cancellationToken);
+
+                await unitOfWork.CommitAsync(cancellationToken);
+                await unitOfWork.CommitTransactionAsync(cancellationToken);
+
+                logger.LogInformation("Status alterado com sucesso!");
+
+                RegiaoEntregaResponse response = regiaoStatusAlterado.Adapt<RegiaoEntregaResponse>();
+                response.Mensagem = "Status alterado com sucesso!";
+
+                return response;
+
+            }
+            catch (Exception ex)
+            {
+                await unitOfWork.RollbackTransactionAsync(cancellationToken);
+                logger.LogError(ex, "Erro ao alterar status!");
+                throw;
+            }
+        }
+
         public async Task<RegiaoEntregaResponse> EditarAsync(RegiaoEntregaEditarRequest request, CancellationToken cancellationToken)
         {
             try

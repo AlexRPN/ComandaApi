@@ -4,12 +4,14 @@ using Comanda.Dominio.RegioesEntregas.Entidades;
 using Comanda.Dominio.RegioesEntregas.Repositorios.Filtros;
 using Comanda.Dominio.RegioesEntregas.Repositorios.Interfaces;
 using Comanda.Dominio.RegioesEntregas.Servicos;
+using Comanda.Dominio.Utils.AutenticacoesJwt.Servicos.Interfaces;
 using Comanda.Dominio.Utils.Consultas;
 using Comanda.Dominio.Utils.Enumeradores;
 using Comanda.Dominio.Utils.Filtros.Enumeradores;
 using FizzWare.NBuilder;
 using FluentAssertions;
 using NSubstitute;
+using System.Linq.Expressions;
 
 namespace Comanda.Dominio.Testes.RegioesEntregas.Servicos
 {
@@ -18,8 +20,10 @@ namespace Comanda.Dominio.Testes.RegioesEntregas.Servicos
         private readonly RegiaoEntregaServico sut;
         private readonly RegiaoEntregaComando comando;
         private readonly IRegiaoEntregaRepositorio regiaoEntregaRepositorioMock;
+        private readonly IUsuarioLogado usuarioLogadoMock;
         public RegioesEntregasServicoTestes()
         {
+            usuarioLogadoMock = Substitute.For<IUsuarioLogado>();
             comando = Builder<RegiaoEntregaComando>
                 .CreateNew()
                 .With(x => x.EmpresaId = 1)
@@ -31,7 +35,7 @@ namespace Comanda.Dominio.Testes.RegioesEntregas.Servicos
                 .With(x => x.Status = StatusEnum.Ativo)
                 .Build();
             regiaoEntregaRepositorioMock = Substitute.For<IRegiaoEntregaRepositorio>();
-            sut = new RegiaoEntregaServico(regiaoEntregaRepositorioMock);
+            sut = new RegiaoEntregaServico(regiaoEntregaRepositorioMock, usuarioLogadoMock);
         }
 
         public class InserirAsync : RegioesEntregasServicoTestes
@@ -42,7 +46,7 @@ namespace Comanda.Dominio.Testes.RegioesEntregas.Servicos
                 var comandos = new List<RegiaoEntregaComando> { comando };
 
                 regiaoEntregaRepositorioMock
-                    .ValidarAsync(Arg.Any<System.Linq.Expressions.Expression<Func<RegiaoEntrega, bool>>>(),
+                    .ValidarAsync(Arg.Any<Expression<Func<RegiaoEntrega, bool>>>(),
                                   Arg.Any<CancellationToken>())
                     .Returns(false);
 
@@ -73,7 +77,7 @@ namespace Comanda.Dominio.Testes.RegioesEntregas.Servicos
             public async Task Quando_BairroJaEstiverCadastrado_Espero_ArgumentException()
             {
                 regiaoEntregaRepositorioMock
-                    .ValidarAsync(Arg.Any<System.Linq.Expressions.Expression<Func<RegiaoEntrega, bool>>>(),
+                    .ValidarAsync(Arg.Any<Expression<Func<RegiaoEntrega, bool>>>(),
                                   Arg.Any<CancellationToken>())
                     .Returns(true);
 
@@ -90,7 +94,7 @@ namespace Comanda.Dominio.Testes.RegioesEntregas.Servicos
             {
                 comando.TempoEntregaMinutos = 0;
                 regiaoEntregaRepositorioMock
-                    .ValidarAsync(Arg.Any<System.Linq.Expressions.Expression<Func<RegiaoEntrega, bool>>>(),
+                    .ValidarAsync(Arg.Any<Expression<Func<RegiaoEntrega, bool>>>(),
                                   Arg.Any<CancellationToken>())
                     .Returns(false);
 
@@ -106,7 +110,7 @@ namespace Comanda.Dominio.Testes.RegioesEntregas.Servicos
             public async Task QuandoRepositorioNaoInserirRegioes_Espero_ArgumentException()
             {
                 regiaoEntregaRepositorioMock
-                    .ValidarAsync(Arg.Any<System.Linq.Expressions.Expression<Func<RegiaoEntrega, bool>>>(),
+                    .ValidarAsync(Arg.Any<Expression<Func<RegiaoEntrega, bool>>>(),
                                   Arg.Any<CancellationToken>())
                     .Returns(false);
                 regiaoEntregaRepositorioMock
@@ -218,7 +222,7 @@ namespace Comanda.Dominio.Testes.RegioesEntregas.Servicos
                     TaxaEntrega = 12.50m
                 };
                 regiaoEntregaRepositorioMock
-                    .RecuperarAsync(Arg.Any<System.Linq.Expressions.Expression<Func<RegiaoEntrega, bool>>>(),
+                    .RecuperarAsync(Arg.Any<Expression<Func<RegiaoEntrega, bool>>>(),
                                     Arg.Any<CancellationToken>())
                     .Returns(regiaoExistente);
                 regiaoEntregaRepositorioMock
@@ -231,7 +235,7 @@ namespace Comanda.Dominio.Testes.RegioesEntregas.Servicos
                 resultado.TempoEntregaMinutos.Should().Be(comandoEdicao.TempoEntregaMinutos);
                 resultado.TaxaEntrega.Should().Be(comandoEdicao.TaxaEntrega);
                 await regiaoEntregaRepositorioMock.Received(1)
-                    .RecuperarAsync(Arg.Any<System.Linq.Expressions.Expression<Func<RegiaoEntrega, bool>>>(),
+                    .RecuperarAsync(Arg.Any<Expression<Func<RegiaoEntrega, bool>>>(),
                                     Arg.Any<CancellationToken>());
                 await regiaoEntregaRepositorioMock.Received(1)
                     .EditarAsync(regiaoExistente, Arg.Any<CancellationToken>());
@@ -248,7 +252,7 @@ namespace Comanda.Dominio.Testes.RegioesEntregas.Servicos
                     TaxaEntrega = 12.50m
                 };
                 regiaoEntregaRepositorioMock
-                    .RecuperarAsync(Arg.Any<System.Linq.Expressions.Expression<Func<RegiaoEntrega, bool>>>(),
+                    .RecuperarAsync(Arg.Any<Expression<Func<RegiaoEntrega, bool>>>(),
                                     Arg.Any<CancellationToken>())
                     .Returns(Task.FromResult<RegiaoEntrega?>(null));
 
@@ -274,7 +278,7 @@ namespace Comanda.Dominio.Testes.RegioesEntregas.Servicos
                     TaxaEntrega = 12.50m
                 };
                 regiaoEntregaRepositorioMock
-                    .RecuperarAsync(Arg.Any<System.Linq.Expressions.Expression<Func<RegiaoEntrega, bool>>>(),
+                    .RecuperarAsync(Arg.Any<Expression<Func<RegiaoEntrega, bool>>>(),
                                     Arg.Any<CancellationToken>())
                     .Returns(regiaoExistente);
 
@@ -298,7 +302,7 @@ namespace Comanda.Dominio.Testes.RegioesEntregas.Servicos
                     TaxaEntrega = -0.01m
                 };
                 regiaoEntregaRepositorioMock
-                    .RecuperarAsync(Arg.Any<System.Linq.Expressions.Expression<Func<RegiaoEntrega, bool>>>(),
+                    .RecuperarAsync(Arg.Any<Expression<Func<RegiaoEntrega, bool>>>(),
                                     Arg.Any<CancellationToken>())
                     .Returns(regiaoExistente);
 
@@ -322,7 +326,7 @@ namespace Comanda.Dominio.Testes.RegioesEntregas.Servicos
                     TaxaEntrega = 0m
                 };
                 regiaoEntregaRepositorioMock
-                    .RecuperarAsync(Arg.Any<System.Linq.Expressions.Expression<Func<RegiaoEntrega, bool>>>(),
+                    .RecuperarAsync(Arg.Any<Expression<Func<RegiaoEntrega, bool>>>(),
                                     Arg.Any<CancellationToken>())
                     .Returns(regiaoExistente);
                 regiaoEntregaRepositorioMock
@@ -334,6 +338,58 @@ namespace Comanda.Dominio.Testes.RegioesEntregas.Servicos
                 resultado.TaxaEntrega.Should().Be(0m);
                 await regiaoEntregaRepositorioMock.Received(1)
                     .EditarAsync(regiaoExistente, Arg.Any<CancellationToken>());
+            }
+        }
+
+        public class AlterarStatusAsyncMetodo : RegioesEntregasServicoTestes
+        {
+            [Fact]
+            public async Task Quando_RegiaoExistir_Espero_RetornarRegiaoComStatusAlterado()
+            {
+                var regiaoExistente = new RegiaoEntrega(comando);
+                var comandoAlterarStatus = new RegiaoEntregaAlterarStatusComando
+                {
+                    Id = 1,
+                    Status = StatusEnum.Inativo
+                };
+                usuarioLogadoMock.EmpresaId.Returns(comando.EmpresaId);
+                regiaoEntregaRepositorioMock
+                    .RecuperarAsync(Arg.Any<Expression<Func<RegiaoEntrega, bool>>>(),
+                                    Arg.Any<CancellationToken>())
+                    .Returns(regiaoExistente);
+
+                regiaoEntregaRepositorioMock.EditarAsync(regiaoExistente, Arg.Any<CancellationToken>()).Returns(regiaoExistente);
+
+                var resultado = await sut.AlterarStatusAsync(comandoAlterarStatus, CancellationToken.None);
+                resultado.Should().BeSameAs(regiaoExistente);
+                resultado.Status.Should().Be(comandoAlterarStatus.Status);
+
+                await regiaoEntregaRepositorioMock.Received(1).RecuperarAsync(Arg.Any<Expression<Func<RegiaoEntrega, bool>>>(),Arg.Any<CancellationToken>());
+
+                await regiaoEntregaRepositorioMock.Received(1).EditarAsync(regiaoExistente, Arg.Any<CancellationToken>());
+            }
+
+            [Fact]
+            public async Task Quando_RegiaoNaoExistir_Espero_ArgumentException()
+            {
+                var comandoAlterarStatus = new RegiaoEntregaAlterarStatusComando
+                {
+                    Id = 1,
+                    Status = StatusEnum.Inativo
+                };
+                usuarioLogadoMock.EmpresaId.Returns(comando.EmpresaId);
+
+                regiaoEntregaRepositorioMock
+                    .RecuperarAsync(Arg.Any<Expression<Func<RegiaoEntrega, bool>>>(),
+                                    Arg.Any<CancellationToken>())
+                    .Returns(Task.FromResult<RegiaoEntrega?>(null));
+
+                var excecao = await Assert.ThrowsAsync<ArgumentException>(() => sut.AlterarStatusAsync(comandoAlterarStatus, CancellationToken.None));
+
+                excecao.Message.Should().Be("Região de entrega inválida!");
+
+                await regiaoEntregaRepositorioMock.DidNotReceive()
+                    .EditarAsync(Arg.Any<RegiaoEntrega>(), Arg.Any<CancellationToken>());
             }
         }
     }

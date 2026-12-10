@@ -4,6 +4,7 @@ using Comanda.Dominio.RegioesEntregas.Entidades;
 using Comanda.Dominio.RegioesEntregas.Repositorios.Filtros;
 using Comanda.Dominio.RegioesEntregas.Repositorios.Interfaces;
 using Comanda.Dominio.RegioesEntregas.Servicos.Interfaces;
+using Comanda.Dominio.Utils.AutenticacoesJwt.Servicos.Interfaces;
 using Comanda.Dominio.Utils.Consultas;
 using Comanda.Dominio.Utils.Enumeradores;
 using Comanda.Dominio.Utils.Filtros.Enumeradores;
@@ -13,9 +14,29 @@ namespace Comanda.Dominio.RegioesEntregas.Servicos
     public class RegiaoEntregaServico : IRegiaoEntregaServico
     {
         private readonly IRegiaoEntregaRepositorio regiaoEntregaRepositorio;
-        public RegiaoEntregaServico(IRegiaoEntregaRepositorio regiaoEntregaRepositorio)
+        private readonly IUsuarioLogado usuarioLogado;
+        public RegiaoEntregaServico(IRegiaoEntregaRepositorio regiaoEntregaRepositorio, 
+                                    IUsuarioLogado usuarioLogado)
         {
             this.regiaoEntregaRepositorio = regiaoEntregaRepositorio;
+            this.usuarioLogado = usuarioLogado;
+        }
+
+        public async Task<RegiaoEntrega> AlterarStatusAsync(RegiaoEntregaAlterarStatusComando comando, CancellationToken cancellationToken)
+        {
+            var empresaId = usuarioLogado.EmpresaId;
+
+            var regiaoValida = await regiaoEntregaRepositorio.RecuperarAsync(x => x.Id == comando.Id &&
+                                                                                  x.EmpresaId == empresaId, cancellationToken);
+
+            if (regiaoValida is null)
+            {
+                throw new ArgumentException("Região de entrega inválida!");
+            }
+
+            regiaoValida.SetStatus(comando.Status);
+
+            return await regiaoEntregaRepositorio.EditarAsync(regiaoValida, cancellationToken);
         }
 
         public async Task<RegiaoEntrega> EditarAsync(RegiaoEntregaEditarComando comando, CancellationToken cancellationToken)
