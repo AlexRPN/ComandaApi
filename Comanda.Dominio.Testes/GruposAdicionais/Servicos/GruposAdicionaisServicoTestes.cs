@@ -3,6 +3,7 @@ using Comanda.Dominio.GrupoAdicionais.Comandos;
 using Comanda.Dominio.GrupoAdicionais.Entidades;
 using Comanda.Dominio.GrupoAdicionais.Repositorios.Interfaces;
 using Comanda.Dominio.GrupoAdicionais.Servicos;
+using Comanda.Dominio.Utils.AutenticacoesJwt.Servicos.Interfaces;
 using FluentAssertions;
 using NSubstitute;
 using System.Linq.Expressions;
@@ -14,10 +15,13 @@ namespace Comanda.Dominio.Testes.GruposAdicionais.Servicos
         private readonly GrupoAdicionalServico sut;
         //private readonly GrupoAdicionalComando grupoAdicionalComando;
         private readonly IGrupoAdicionalRepositorio grupoAdicionalRepositorioMock;
+        private readonly IUsuarioLogado usuarioLogadoMock;
         public GruposAdicionaisServicoTestes()
         {
             grupoAdicionalRepositorioMock = Substitute.For<IGrupoAdicionalRepositorio>();
-            sut = new GrupoAdicionalServico(grupoAdicionalRepositorioMock);
+            usuarioLogadoMock = Substitute.For<IUsuarioLogado>();
+            usuarioLogadoMock.EmpresaId.Returns(1);
+            sut = new GrupoAdicionalServico(grupoAdicionalRepositorioMock, usuarioLogadoMock);
         }
 
         public class InserirAsyncMetodo : GruposAdicionaisServicoTestes
@@ -60,7 +64,6 @@ namespace Comanda.Dominio.Testes.GruposAdicionais.Servicos
             [Fact]
             public async Task Quando_GrupoAdicionalValido_Espero_GrupoAdicionalRecuperado()
             {
-                var empresaId = 1;
                 var grupoAdicionalId = 1;
 
                 var grupoAdicionalEsperado = new GrupoAdicional(new GrupoAdicionalComando
@@ -73,7 +76,7 @@ namespace Comanda.Dominio.Testes.GruposAdicionais.Servicos
                 grupoAdicionalRepositorioMock.RecuperarAsync(Arg.Any<Expression<Func<GrupoAdicional, bool>>>(), CancellationToken.None)
                     .Returns(grupoAdicionalEsperado);
 
-                var resultado = sut.RecuperarAsync(empresaId, grupoAdicionalId, CancellationToken.None);
+                var resultado = await sut.RecuperarAsync(grupoAdicionalId, CancellationToken.None);
 
                 Assert.NotNull(resultado);
             }
@@ -82,7 +85,6 @@ namespace Comanda.Dominio.Testes.GruposAdicionais.Servicos
             public async Task Quando_GrupoAdicionalForNulo_Espero_Exception()
             {
                 // Arrange
-                var empresaId = 1;
                 var grupoAdicionalId = 1;
 
                 grupoAdicionalRepositorioMock.RecuperarAsync(Arg.Any<Expression<Func<GrupoAdicional, bool>>>(),
@@ -90,7 +92,7 @@ namespace Comanda.Dominio.Testes.GruposAdicionais.Servicos
                                              .Returns((GrupoAdicional?)null);
 
                 // Act
-                Func<Task> act = () => sut.RecuperarAsync(empresaId, grupoAdicionalId, CancellationToken.None);
+                Func<Task> act = () => sut.RecuperarAsync(grupoAdicionalId, CancellationToken.None);
 
                 // Assert
                 await act.Should().ThrowAsync<Exception>()

@@ -6,6 +6,7 @@ using Comanda.Dominio.Categorias.Servicos;
 using Comanda.Dominio.Empresas.Comandos;
 using Comanda.Dominio.Empresas.Entidades;
 using Comanda.Dominio.Empresas.Repositorios.Interfaces;
+using Comanda.Dominio.Utils.AutenticacoesJwt.Servicos.Interfaces;
 using Comanda.Dominio.Utils.Consultas;
 using Comanda.Dominio.Utils.Enumeradores;
 using Comanda.Dominio.Utils.Filtros.Enumeradores;
@@ -23,6 +24,7 @@ namespace Comanda.Dominio.Testes.Categorias.Servicos
         private readonly EmpresaComando empresaComando;
         private readonly ICategoriaRepositorio categoriaRepositorioMock;
         private readonly IEmpresaRepositorio empresaRepositorioMock;
+        private readonly IUsuarioLogado usuarioLogadoMock;
         public CategoriasServicoTestes()
         {
             categoriaComando = Builder<CategoriaComando>.CreateNew()
@@ -45,7 +47,9 @@ namespace Comanda.Dominio.Testes.Categorias.Servicos
                 .Build();
             categoriaRepositorioMock = Substitute.For<ICategoriaRepositorio>();
             empresaRepositorioMock = Substitute.For<IEmpresaRepositorio>();
-            sut = new CategoriaServico(categoriaRepositorioMock, empresaRepositorioMock);
+            usuarioLogadoMock = Substitute.For<IUsuarioLogado>();
+            usuarioLogadoMock.EmpresaId.Returns(1);
+            sut = new CategoriaServico(categoriaRepositorioMock, empresaRepositorioMock, usuarioLogadoMock);
         }
 
         public class InserirAsyncMetodo : CategoriasServicoTestes

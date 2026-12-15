@@ -24,6 +24,7 @@ namespace Comanda.Dominio.Testes.RegioesEntregas.Servicos
         public RegioesEntregasServicoTestes()
         {
             usuarioLogadoMock = Substitute.For<IUsuarioLogado>();
+            usuarioLogadoMock.EmpresaId.Returns(1);
             comando = Builder<RegiaoEntregaComando>
                 .CreateNew()
                 .With(x => x.EmpresaId = 1)

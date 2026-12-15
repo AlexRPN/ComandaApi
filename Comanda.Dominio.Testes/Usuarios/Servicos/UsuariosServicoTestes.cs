@@ -5,6 +5,7 @@ using Comanda.Dominio.Usuarios.Repositorios.Filtros;
 using Comanda.Dominio.Usuarios.Repositorios.Interfaces;
 using Comanda.Dominio.Usuarios.Servicos;
 using Comanda.Dominio.Usuarios.Servicos.Interfaces;
+using Comanda.Dominio.Utils.AutenticacoesJwt.Servicos.Interfaces;
 using Comanda.Dominio.Utils.Consultas;
 using Comanda.Dominio.Utils.Enumeradores;
 using Comanda.Dominio.Utils.Filtros.Enumeradores;
@@ -21,12 +22,16 @@ namespace Comanda.Dominio.Testes.Usuarios.Servicos
         private readonly UsuarioComando usuarioComando;
         private readonly IUsuarioRepositorio usuarioRepositorio;
         private readonly IEmpresaServico empresaServico;
+        private readonly IUsuarioLogado usuarioLogadoMock;
         private readonly Usuario usuarioValido;
 
         public UsuariosServicoTestes()
         {
             usuarioRepositorio = Substitute.For<IUsuarioRepositorio>();
             empresaServico = Substitute.For<IEmpresaServico>();
+            usuarioLogadoMock = Substitute.For<IUsuarioLogado>();
+            usuarioLogadoMock.EmpresaId.Returns(1);
+            usuarioLogadoMock.UsuarioId.Returns(1);
             usuarioComando = Builder<UsuarioComando>
                 .CreateNew()
                 .With(x => x.Id = 1)
@@ -38,7 +43,7 @@ namespace Comanda.Dominio.Testes.Usuarios.Servicos
                 .With(x => x.Status = StatusEnum.Ativo)
                 .With(x => x.DataCadastro = DateTime.Now)
                 .Build();
-            sut = new(usuarioRepositorio, empresaServico);
+            sut = new(usuarioRepositorio, empresaServico, usuarioLogadoMock);
         }
 
         public class ValidarCpfMetodo : UsuariosServicoTestes
@@ -176,10 +181,16 @@ namespace Comanda.Dominio.Testes.Usuarios.Servicos
                     Status = usuarioComando.Status,
                     DataCadastro = usuarioComando.DataCadastro
                 });
+                typeof(Usuario).GetProperty(nameof(Usuario.Id))!
+                    .SetValue(usuarioEsperado, usuarioId);
 
-                // Mock RecuperarPorIdAsync que retorna o usuário esperado
-                usuarioRepositorio.RecuperarPorIdAsync(usuarioId, Arg.Any<CancellationToken>())
-                    .Returns(Task.FromResult<Usuario?>(usuarioEsperado));
+                // Arrange: retorna o usuário somente quando o filtro de empresa corresponde à claim.
+                usuarioRepositorio.RecuperarAsync(Arg.Any<Expression<Func<Usuario, bool>>>(), Arg.Any<CancellationToken>())
+                    .Returns(callInfo =>
+                    {
+                        var filtro = callInfo.ArgAt<Expression<Func<Usuario, bool>>>(0);
+                        return Task.FromResult(filtro.Compile()(usuarioEsperado) ? usuarioEsperado : null);
+                    });
 
                 // Act
                 var resultado = await sut.RecuperarPorIdAsync(usuarioId, CancellationToken.None);
@@ -198,8 +209,7 @@ namespace Comanda.Dominio.Testes.Usuarios.Servicos
             {
                 // Arrange
                 var usuarioId = 999; // ID que não existe
-                // Mock RecuperarPorIdAsync to return null (user not found)
-                usuarioRepositorio.RecuperarPorIdAsync(usuarioId, Arg.Any<CancellationToken>())
+                usuarioRepositorio.RecuperarAsync(Arg.Any<Expression<Func<Usuario, bool>>>(), Arg.Any<CancellationToken>())
                     .Returns(Task.FromResult<Usuario?>(null));
                 // Act & Assert
                 await Assert.ThrowsAsync<ArgumentException>(() => sut.RecuperarPorIdAsync(usuarioId, CancellationToken.None));
@@ -244,7 +254,7 @@ namespace Comanda.Dominio.Testes.Usuarios.Servicos
                     });
 
                 // Act
-                var resultado = await sut.ValidarAsync(usuarioId, empresaId, CancellationToken.None);
+                var resultado = await sut.ValidarAsync(usuarioId, CancellationToken.None);
 
                 // Assert
                 resultado.Should().BeSameAs(usuario);
@@ -271,7 +281,7 @@ namespace Comanda.Dominio.Testes.Usuarios.Servicos
                     });
 
                 // Act
-                Func<Task> act = () => sut.ValidarAsync(usuarioId, empresaId, CancellationToken.None);
+                Func<Task> act = () => sut.ValidarAsync(usuarioId, CancellationToken.None);
 
                 // Assert
                 await act.Should()
@@ -298,7 +308,7 @@ namespace Comanda.Dominio.Testes.Usuarios.Servicos
                     });
 
                 // Act
-                Func<Task> act = () => sut.ValidarAsync(usuarioId, empresaId, CancellationToken.None);
+                Func<Task> act = () => sut.ValidarAsync(usuarioId, CancellationToken.None);
 
                 // Assert
                 await act.Should()
@@ -333,10 +343,16 @@ namespace Comanda.Dominio.Testes.Usuarios.Servicos
                     Status = usuarioComando.Status,
                     DataCadastro = usuarioComando.DataCadastro
                 });
+                typeof(Usuario).GetProperty(nameof(Usuario.Id))!
+                    .SetValue(usuarioExistente, comando.Id);
 
                 usuarioRepositorio
-                    .RecuperarAsync(comando.Id, Arg.Any<CancellationToken>())
-                    .Returns(usuarioExistente);
+                    .RecuperarAsync(Arg.Any<Expression<Func<Usuario, bool>>>(), Arg.Any<CancellationToken>())
+                    .Returns(callInfo =>
+                    {
+                        var filtro = callInfo.ArgAt<Expression<Func<Usuario, bool>>>(0);
+                        return Task.FromResult(filtro.Compile()(usuarioExistente) ? usuarioExistente : null);
+                    });
 
                 usuarioRepositorio
                     .EditarAsync(Arg.Any<Usuario>(), Arg.Any<CancellationToken>())
@@ -366,7 +382,8 @@ namespace Comanda.Dominio.Testes.Usuarios.Servicos
                     Id = 999
                 };
 
-                usuarioRepositorio.RecuperarAsync(comando.Id, Arg.Any<CancellationToken>()).Returns((Usuario?)null);
+                usuarioRepositorio.RecuperarAsync(Arg.Any<Expression<Func<Usuario, bool>>>(), Arg.Any<CancellationToken>())
+                    .Returns((Usuario?)null);
 
                 // Act
                 Func<Task> act = async () => await sut.EditarAsync(comando, CancellationToken.None);
@@ -438,7 +455,7 @@ namespace Comanda.Dominio.Testes.Usuarios.Servicos
                     DataCadastro = DateTime.Now
                 });
 
-                usuarioRepositorio.RecuperarPorIdAsync(idUsuario, Arg.Any<CancellationToken>())
+                usuarioRepositorio.RecuperarAsync(Arg.Any<Expression<Func<Usuario, bool>>>(), Arg.Any<CancellationToken>())
                     .Returns(usuarioEsperado);
                 // Act
                 await sut.AlterarStatusAsync(idUsuario, novoStatus, CancellationToken.None);
@@ -454,7 +471,8 @@ namespace Comanda.Dominio.Testes.Usuarios.Servicos
                 var idUsuario = 999; // ID que não existe
                 var novoStatus = StatusEnum.Inativo;
 
-                usuarioRepositorio.RecuperarPorIdAsync(idUsuario, Arg.Any<CancellationToken>()).Returns((Usuario?)null);
+                usuarioRepositorio.RecuperarAsync(Arg.Any<Expression<Func<Usuario, bool>>>(), Arg.Any<CancellationToken>())
+                    .Returns((Usuario?)null);
                 // Act & Assert
                 await Assert.ThrowsAsync<ArgumentException>(() => sut.AlterarStatusAsync(idUsuario, novoStatus, CancellationToken.None));
             }

@@ -7,7 +7,6 @@ using Comanda.Dominio.Clientes.Comandos;
 using Comanda.Dominio.Clientes.Entidades;
 using Comanda.Dominio.Clientes.Repositorios.Filtros;
 using Comanda.Dominio.Clientes.Servicos.Interfaces;
-using Comanda.Dominio.Empresas.Servicos.Interfaces;
 using Comanda.Dominio.EnderecoClientes.Comandos;
 using Comanda.Dominio.EnderecoClientes.Entidades;
 using Comanda.Dominio.EnderecoClientes.Servicos.Interfaces;
@@ -22,18 +21,15 @@ namespace Comanda.Aplicacao.Clientes.Servicos
     {
         private readonly IClienteServico clienteServico;
         private readonly IEnderecoClienteServico enderecoClienteServico;
-        private readonly IEmpresaServico empresaServico;
         private readonly ILogger<ClienteAppServico> logger;
         private readonly IUnitOfWork unitOfWork;
         public ClienteAppServico(IClienteServico clienteServico,
                                  IEnderecoClienteServico enderecoClienteServico,
-                                 IEmpresaServico empresaServico,
                                  ILogger<ClienteAppServico> logger,
                                  IUnitOfWork unitOfWork)
         {
             this.clienteServico = clienteServico;
             this.enderecoClienteServico = enderecoClienteServico;
-            this.empresaServico = empresaServico;
             this.logger = logger;
             this.unitOfWork = unitOfWork;
         }
@@ -48,7 +44,6 @@ namespace Comanda.Aplicacao.Clientes.Servicos
                 await unitOfWork.BeginTransactionAsync(cancellationToken);
 
                 logger.LogInformation("Iniciando inserção de cliente.");
-                await empresaServico.ValidarAsync(comando.EmpresaId, cancellationToken);
 
                 Cliente cliente = await clienteServico.InserirAsync(comando, cancellationToken);
 

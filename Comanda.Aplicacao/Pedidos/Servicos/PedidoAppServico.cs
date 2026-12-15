@@ -85,7 +85,6 @@ namespace Comanda.Aplicacao.Pedidos.Servicos
                 foreach (var itemComando in itensPedido)
                 {
                     itemComando.PedidoId = pedido.Id;
-                    itemComando.EmpresaId = request.EmpresaId;
                 }
 
                 var itensPedidos = (await pedidoItemServico.InserirAsync(itensPedido,cancellationToken)).ToList();

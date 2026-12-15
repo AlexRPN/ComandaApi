@@ -47,14 +47,5 @@ namespace Comanda.Infra.Categorias.Repositorios
 
             return Task.FromResult(query);
         }
-
-        public async Task<Categoria> InserirAsync(CategoriaComando comando, CancellationToken cancellationToken)
-        {
-            var categoria = new Categoria(comando);
-
-            await appDbContext.Categorias.AddAsync(categoria, cancellationToken);
-
-            return categoria;
-        }
     }
 }

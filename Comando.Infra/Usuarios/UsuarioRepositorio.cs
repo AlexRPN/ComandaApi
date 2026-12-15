@@ -59,6 +59,11 @@ namespace Comanda.Infra.Usuarios
                 query = query.Where(u => u.Id == comando.Id.Value);
             }
 
+            if (comando.EmpresaId.HasValue)
+            {
+                query = query.Where(u => u.EmpresaId == comando.EmpresaId.Value);
+            }
+
             if (!string.IsNullOrEmpty(comando.Cpf))
             {
                 query = query.Where(u => u.Cpf == comando.Cpf);
