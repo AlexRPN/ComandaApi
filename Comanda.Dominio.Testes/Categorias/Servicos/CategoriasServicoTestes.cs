@@ -63,7 +63,11 @@ namespace Comanda.Dominio.Testes.Categorias.Servicos
                 // Mock para simular a recuperação da empresa válida do repositório
                 empresaRepositorioMock.RecuperarAsync(categoriaComando.EmpresaId, Arg.Any<CancellationToken>())
                     .Returns(Task.FromResult(empresaValida));
-                categoriaRepositorioMock.InserirAsync(Arg.Any<CategoriaComando>(), Arg.Any<CancellationToken>())
+
+                categoriaRepositorioMock.RecuperarAsync(Arg.Any<Expression<Func<Categoria, bool>>>(), Arg.Any<CancellationToken>())
+                    .Returns(Task.FromResult<Categoria?>(null));
+
+                categoriaRepositorioMock.InserirAsync(Arg.Any<Categoria>(), Arg.Any<CancellationToken>())
                     .Returns(Task.FromResult(new Categoria(categoriaComando)));
 
                 // Act
@@ -74,6 +78,24 @@ namespace Comanda.Dominio.Testes.Categorias.Servicos
                 Assert.Equal(categoriaComando.Descricao, resultado.Descricao);
                 Assert.Equal(categoriaComando.Status, resultado.Status);
                 Assert.Equal(categoriaComando.DataCadastro, resultado.DataCadastro);
+            }
+
+            [Fact]
+            public async Task Quando_CategoriaExistir_Espero_ArgumentException()
+            {
+                // Arrange
+                var empresaValida = new Empresa(empresaComando);
+                var categoriaExistente = new Categoria(categoriaComando);
+
+                // Mock para simular a recuperação da empresa válida do repositório
+                empresaRepositorioMock.RecuperarAsync(categoriaComando.EmpresaId, Arg.Any<CancellationToken>())
+                    .Returns(Task.FromResult(empresaValida));
+
+                categoriaRepositorioMock.RecuperarAsync(Arg.Any<Expression<Func<Categoria, bool>>>(), Arg.Any<CancellationToken>())
+                    .Returns(Task.FromResult(categoriaExistente));
+
+                // Act & Assert
+                await Assert.ThrowsAsync<ArgumentException>(() => sut.InserirAsync(categoriaComando, CancellationToken.None));
             }
         }
 
