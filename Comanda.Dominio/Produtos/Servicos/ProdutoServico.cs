@@ -4,6 +4,7 @@ using Comanda.Dominio.Produtos.Repositorios.Filtros;
 using Comanda.Dominio.Produtos.Repositorios.Interfaces;
 using Comanda.Dominio.Produtos.Servicos.Interfaces;
 using Comanda.Dominio.Utils.Consultas;
+using Comanda.Dominio.Utils.AutenticacoesJwt.Servicos.Interfaces;
 using Comanda.Dominio.Utils.Enumeradores;
 using Comanda.Dominio.Utils.Filtros.Enumeradores;
 
@@ -12,14 +13,18 @@ namespace Comanda.Dominio.Produtos.Servicos
     public class ProdutoServico : IProdutoServico
     {
         private readonly IProdutoRepositorio produtoRepositorio;
-        public ProdutoServico(IProdutoRepositorio produtoRepositorio)
+        private readonly IUsuarioLogado usuarioLogado;
+        public ProdutoServico(IProdutoRepositorio produtoRepositorio, IUsuarioLogado usuarioLogado)
         {
             this.produtoRepositorio = produtoRepositorio;
+            this.usuarioLogado = usuarioLogado;
         }
 
         public async Task<Produto> InserirAsync(ProdutoComando comando, CancellationToken cancellationToken)
         {
-            bool produtoExistente = await produtoRepositorio.ValidarAsync(x => x.EmpresaId == comando.EmpresaId &&
+            var empresaId = usuarioLogado.EmpresaId;
+            comando.EmpresaId = empresaId;
+            bool produtoExistente = await produtoRepositorio.ValidarAsync(x => x.EmpresaId == empresaId &&
                                                                           x.CategoriaId == comando.CategoriaId &&
                                                                           x.Nome == comando.Nome, cancellationToken);
 
@@ -46,6 +51,7 @@ namespace Comanda.Dominio.Produtos.Servicos
 
         public async Task<IQueryable<Produto>> FiltrarAsync(ProdutoListarFiltro filtro, CancellationToken cancellationToken)
         {
+            filtro.EmpresaId = usuarioLogado.EmpresaId;
             return await produtoRepositorio.FiltrarAsync(filtro, cancellationToken);
         }
 
@@ -56,7 +62,9 @@ namespace Comanda.Dominio.Produtos.Servicos
 
         public async Task<Produto> RecuperarAsync(int idProduto, CancellationToken cancellationToken)
         {
-            var produto = await produtoRepositorio.RecuperarAsync(idProduto, cancellationToken);
+            var empresaId = usuarioLogado.EmpresaId;
+            var produto = await produtoRepositorio.RecuperarAsync(
+                x => x.Id == idProduto && x.EmpresaId == empresaId, cancellationToken);
 
             if(produto is null)
             {
@@ -68,9 +76,10 @@ namespace Comanda.Dominio.Produtos.Servicos
 
         public async Task<Produto> RecuperarComVariacoesAsync(int idProduto, CancellationToken cancellationToken)
         {
+            var empresaId = usuarioLogado.EmpresaId;
             var produto = await produtoRepositorio.RecuperarComVariacoesAsync(idProduto, cancellationToken);
 
-            if (produto is null)
+            if (produto is null || produto.EmpresaId != empresaId)
             {
                 throw new ArgumentException("Produto não encontrado!");
             }

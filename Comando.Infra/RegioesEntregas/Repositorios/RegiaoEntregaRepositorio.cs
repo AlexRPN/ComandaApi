@@ -22,6 +22,11 @@ namespace Comanda.Infra.RegioesEntregas.Repositorios
                 .Include(e => e.Empresa)
                 .AsQueryable();
 
+            if(filtro.Id > 0)
+            {
+                query = query.Where(e => e.Id == filtro.Id);
+            }
+
             if (filtro.EmpresaId > 0)
             {
                 query = query.Where(e => e.EmpresaId == filtro.EmpresaId);

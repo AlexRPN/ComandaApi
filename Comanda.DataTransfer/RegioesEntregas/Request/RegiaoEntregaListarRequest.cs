@@ -12,8 +12,6 @@ namespace Comanda.DataTransfer.RegioesEntregas.Request
         }
 
         public int? Id { get; set; }
-        [Required(ErrorMessage = "Informe o Id da empresa!")]
-        public int EmpresaId { get; set; }
         public string? Bairro { get; set; }
         public string? Cidade { get; set; }
         public string? Uf { get; set; }

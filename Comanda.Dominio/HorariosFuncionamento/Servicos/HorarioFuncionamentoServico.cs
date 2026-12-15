@@ -4,6 +4,7 @@ using Comanda.Dominio.HorariosFuncionamento.Comando;
 using Comanda.Dominio.HorariosFuncionamento.Entidades;
 using Comanda.Dominio.HorariosFuncionamento.Repositorios.Interfaces;
 using Comanda.Dominio.HorariosFuncionamento.Servicos.Interfaces;
+using Comanda.Dominio.Utils.AutenticacoesJwt.Servicos.Interfaces;
 using Comanda.Dominio.Utils.Enumeradores;
 
 namespace Comanda.Dominio.HorariosFuncionamento.Servicos
@@ -12,18 +13,26 @@ namespace Comanda.Dominio.HorariosFuncionamento.Servicos
     {
         private readonly IHorarioFuncionamentoRepositorio horarioFuncionamentoRepositorio;
         private readonly IEmpresaServico empresaServico;
-        public HorarioFuncionamentoServico(IHorarioFuncionamentoRepositorio horarioFuncionamentoRepositorio, 
-                                           IEmpresaServico empresaServico)
+        private readonly IUsuarioLogado usuarioLogado;
+        public HorarioFuncionamentoServico(IHorarioFuncionamentoRepositorio horarioFuncionamentoRepositorio,
+                                           IEmpresaServico empresaServico,
+                                           IUsuarioLogado usuarioLogado)
         {
             this.horarioFuncionamentoRepositorio = horarioFuncionamentoRepositorio;
             this.empresaServico = empresaServico;
+            this.usuarioLogado = usuarioLogado;
         }
 
         public async Task<IEnumerable<HorarioFuncionamento>> InserirAsync(IEnumerable<HorarioFuncionamentoComando> comando, CancellationToken cancellationToken)
         {
-            var horariosFuncionamentosComando = new List<HorarioFuncionamentoComando>();
+            var comandos = comando.ToList();
+            if (comandos.Count == 0)
+            {
+                throw new ArgumentException("Nenhum horário informado.");
+            }
 
-            var empresaId = comando.First().EmpresaId;
+            var horariosFuncionamentosComando = new List<HorarioFuncionamentoComando>();
+            var empresaId = usuarioLogado.EmpresaId;
 
             var empresaValida = await empresaServico.RecuperarAsync(empresaId, cancellationToken);
 
@@ -32,12 +41,7 @@ namespace Comanda.Dominio.HorariosFuncionamento.Servicos
                 throw new ArgumentException("Empresa não encontrada!");
             }
 
-            if(comando.Any(x => x.EmpresaId != empresaId))
-            {
-                throw new ArgumentException("Todos os horários devem pertencer à mesma empresa!");
-            }
-
-            var diasDuplicados = comando.GroupBy(x => x.DiaSemana)
+            var diasDuplicados = comandos.GroupBy(x => x.DiaSemana)
                                         .Any(x => x.Count() > 1);
 
             if (diasDuplicados)
@@ -45,9 +49,9 @@ namespace Comanda.Dominio.HorariosFuncionamento.Servicos
                 throw new ArgumentException("Não é permitido inserir horários de funcionamento duplicados para o mesmo dia da semana!");
             }
 
-            foreach (var item in comando)
+            foreach (var item in comandos)
             {
-                var horarioExistente = await horarioFuncionamentoRepositorio.RecuperarAsync(x => x.EmpresaId == item.EmpresaId &&
+                var horarioExistente = await horarioFuncionamentoRepositorio.RecuperarAsync(x => x.EmpresaId == empresaId &&
                                                                                             x.DiaSemana == item.DiaSemana,
                                                                                             cancellationToken);
 
@@ -59,7 +63,7 @@ namespace Comanda.Dominio.HorariosFuncionamento.Servicos
 
                 horariosFuncionamentosComando.Add(new HorarioFuncionamentoComando
                 {
-                    EmpresaId = item.EmpresaId,
+                    EmpresaId = empresaId,
                     DiaSemana = item.DiaSemana,
                     HoraAbertura = item.HoraAbertura,
                     HoraFechamento = item.HoraFechamento,
@@ -82,14 +86,8 @@ namespace Comanda.Dominio.HorariosFuncionamento.Servicos
                 throw new ArgumentException("Nenhum horário informado.");
             }
 
-            var codigoEmpresa = listaComando.First().EmpresaId;
-
-            if (listaComando.Any(x => x.EmpresaId != codigoEmpresa))
-            {
-                throw new ArgumentException("Todos os horários devem pertencer à mesma empresa!");
-            }
-
-            var horariosExistentes = (await RecuperarAsync(codigoEmpresa, cancellationToken)).ToList();
+            var empresaId = usuarioLogado.EmpresaId;
+            var horariosExistentes = (await RecuperarAsync(cancellationToken)).ToList();
 
             foreach (var item in listaComando)
             {
@@ -101,7 +99,7 @@ namespace Comanda.Dominio.HorariosFuncionamento.Servicos
                     {
                         new HorarioFuncionamentoComando
                         {
-                            EmpresaId = item.EmpresaId,
+                            EmpresaId = empresaId,
                             DiaSemana = item.DiaSemana,
                             HoraAbertura = item.HoraAbertura,
                             HoraFechamento = item.HoraFechamento,
@@ -125,9 +123,10 @@ namespace Comanda.Dominio.HorariosFuncionamento.Servicos
             return horariosExistentes;
         }
 
-        public async Task<IEnumerable<HorarioFuncionamento>> RecuperarAsync(int idEmpresa, CancellationToken cancellationToken)
+        public async Task<IEnumerable<HorarioFuncionamento>> RecuperarAsync(CancellationToken cancellationToken)
         {
-            var horarios = (await horarioFuncionamentoRepositorio.ListarAsync(x => x.EmpresaId == idEmpresa,
+            var empresaId = usuarioLogado.EmpresaId;
+            var horarios = (await horarioFuncionamentoRepositorio.ListarAsync(x => x.EmpresaId == empresaId,
                                                                               cancellationToken));
 
             return horarios;

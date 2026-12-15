@@ -3,6 +3,7 @@ using Comanda.Dominio.Produtos.Entidades;
 using Comanda.Dominio.Produtos.Repositorios.Filtros;
 using Comanda.Dominio.Produtos.Repositorios.Interfaces;
 using Comanda.Dominio.Produtos.Servicos;
+using Comanda.Dominio.Utils.AutenticacoesJwt.Servicos.Interfaces;
 using Comanda.Dominio.Utils.Consultas;
 using Comanda.Dominio.Utils.Enumeradores;
 using Comanda.Dominio.Utils.Filtros.Enumeradores;
@@ -18,9 +19,12 @@ namespace Comanda.Dominio.Testes.Produtos.Servicos
         private readonly ProdutoServico sut;
         private readonly ProdutoComando produtoComando;
         private readonly IProdutoRepositorio produtoRepositorioMock;
+        private readonly IUsuarioLogado usuarioLogadoMock;
         public ProdutosServicoTestes()
         {
             produtoRepositorioMock = Substitute.For<IProdutoRepositorio>();
+            usuarioLogadoMock = Substitute.For<IUsuarioLogado>();
+            usuarioLogadoMock.EmpresaId.Returns(1);
             produtoComando = Builder<ProdutoComando>
                 .CreateNew()
                 .With(x => x.EmpresaId = 1)
@@ -32,7 +36,7 @@ namespace Comanda.Dominio.Testes.Produtos.Servicos
                 .With(x => x.SituacaoProduto = SituacaoProdutoEnum.Disponivel)
                 .With(x => x.DataCadastro = DateTime.Now.Date)
                 .Build();
-            sut = new ProdutoServico(produtoRepositorioMock);
+            sut = new ProdutoServico(produtoRepositorioMock, usuarioLogadoMock);
         }
 
         public class InserirAsyncMetodo : ProdutosServicoTestes
@@ -141,7 +145,7 @@ namespace Comanda.Dominio.Testes.Produtos.Servicos
                 var produtoEsperado = new Produto(produtoComando);
 
                 produtoRepositorioMock
-                    .RecuperarAsync(produtoId, Arg.Any<CancellationToken>())
+                    .RecuperarAsync(Arg.Any<Expression<Func<Produto, bool>>>(), Arg.Any<CancellationToken>())
                     .Returns(produtoEsperado);
 
                 // Act
@@ -150,7 +154,7 @@ namespace Comanda.Dominio.Testes.Produtos.Servicos
                 // Assert
                 resultado.Should().BeSameAs(produtoEsperado);
                 await produtoRepositorioMock.Received(1)
-                    .RecuperarAsync(produtoId, Arg.Any<CancellationToken>());
+                    .RecuperarAsync(Arg.Any<Expression<Func<Produto, bool>>>(), Arg.Any<CancellationToken>());
             }
 
             [Fact]
@@ -160,7 +164,7 @@ namespace Comanda.Dominio.Testes.Produtos.Servicos
                 const int produtoId = 99;
 
                 produtoRepositorioMock
-                    .RecuperarAsync(produtoId, Arg.Any<CancellationToken>())
+                    .RecuperarAsync(Arg.Any<Expression<Func<Produto, bool>>>(), Arg.Any<CancellationToken>())
                     .Returns((Produto?)null);
 
                 // Act

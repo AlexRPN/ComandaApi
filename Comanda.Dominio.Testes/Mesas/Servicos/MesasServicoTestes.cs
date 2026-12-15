@@ -5,6 +5,7 @@ using Comanda.Dominio.Mesas.Entidades;
 using Comanda.Dominio.Mesas.Repositorios.Interfaces;
 using Comanda.Dominio.Mesas.Servicos;
 using Comanda.Dominio.Usuarios.Entidades;
+using Comanda.Dominio.Utils.AutenticacoesJwt.Servicos.Interfaces;
 using Comanda.Dominio.Utils.Enumeradores;
 using FizzWare.NBuilder;
 using FluentAssertions;
@@ -19,10 +20,13 @@ namespace Comanda.Dominio.Testes.Mesas.Servicos
         private readonly MesaComando mesaComando;
         private readonly IEmpresaServico empresaServicoMock;
         private readonly IMesaRepositorio mesaRepositorioMock;
+        private readonly IUsuarioLogado usuarioLogadoMock;
         public MesasServicoTestes()
         {
             mesaRepositorioMock = Substitute.For<IMesaRepositorio>();
             empresaServicoMock = Substitute.For<IEmpresaServico>();
+            usuarioLogadoMock = Substitute.For<IUsuarioLogado>();
+            usuarioLogadoMock.EmpresaId.Returns(1);
             mesaComando = Builder<MesaComando>
                 .CreateNew()
                 .With(x => x.EmpresaId = 1)
@@ -33,7 +37,7 @@ namespace Comanda.Dominio.Testes.Mesas.Servicos
                 .With(x => x.Situacao = SituacaoMesaEnum.Livre)
                 .With(x => x.Status = StatusEnum.Ativo)
                 .Build();
-            sut = new(mesaRepositorioMock, empresaServicoMock);
+            sut = new(mesaRepositorioMock, empresaServicoMock, usuarioLogadoMock);
         }
 
         public class InserirAsync : MesasServicoTestes
@@ -151,7 +155,7 @@ namespace Comanda.Dominio.Testes.Mesas.Servicos
                     });
 
                 // Act
-                var resultado = await sut.ValidarAsync(mesaId, empresaId, CancellationToken.None);
+                var resultado = await sut.ValidarAsync(mesaId, CancellationToken.None);
 
                 // Assert
                 resultado.Should().BeSameAs(mesa);
@@ -186,7 +190,7 @@ namespace Comanda.Dominio.Testes.Mesas.Servicos
                     });
 
                 // Act
-                Func<Task> act = () => sut.ValidarAsync(mesaId, empresaId, CancellationToken.None);
+                Func<Task> act = () => sut.ValidarAsync(mesaId, CancellationToken.None);
 
                 // Assert
                 await act.Should()
@@ -218,7 +222,7 @@ namespace Comanda.Dominio.Testes.Mesas.Servicos
                     .Returns(mesaIndisponivel);
 
                 // Act
-                Func<Task> act = () => sut.ValidarAsync(mesaId, empresaId, CancellationToken.None);
+                Func<Task> act = () => sut.ValidarAsync(mesaId, CancellationToken.None);
 
                 // Assert
                 await act.Should()

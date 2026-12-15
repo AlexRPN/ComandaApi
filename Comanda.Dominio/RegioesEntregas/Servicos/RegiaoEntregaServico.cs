@@ -41,9 +41,10 @@ namespace Comanda.Dominio.RegioesEntregas.Servicos
 
         public async Task<RegiaoEntrega> EditarAsync(RegiaoEntregaEditarComando comando, CancellationToken cancellationToken)
         {
-            var regiaoEntrega = await regiaoEntregaRepositorio.RecuperarAsync(x => x.Id == comando.Id && 
-                                                                              x.EmpresaId == comando.EmpresaId, 
-                                                                              cancellationToken);
+            var empresaId = usuarioLogado.EmpresaId;
+            var regiaoEntrega = await regiaoEntregaRepositorio.RecuperarAsync(x => x.Id == comando.Id &&
+                                                                               x.EmpresaId == empresaId,
+                                                                               cancellationToken);
 
             if (regiaoEntrega == null)
             {
@@ -60,11 +61,13 @@ namespace Comanda.Dominio.RegioesEntregas.Servicos
 
         public async Task<IQueryable<RegiaoEntrega>> FiltrarAsync(RegiaoEntregaListarFiltro filtro, CancellationToken cancellationToken)
         {
+            filtro.EmpresaId = usuarioLogado.EmpresaId;
             return await regiaoEntregaRepositorio.FiltrarAsync(filtro, cancellationToken);
         }
 
         public async Task<List<RegiaoEntrega>> InserirAsync(List<RegiaoEntregaComando> comando, CancellationToken cancellationToken)
         {
+            var empresaId = usuarioLogado.EmpresaId;
             List<RegiaoEntrega> regioesEntregas = new List<RegiaoEntrega>();
 
             foreach (var itens in comando)
@@ -73,7 +76,7 @@ namespace Comanda.Dominio.RegioesEntregas.Servicos
                 var cidade = itens.Cidade.Trim().ToUpper();
                 var bairro = itens.Bairro.Trim().ToUpper();
 
-                var bairroValido = await regiaoEntregaRepositorio.ValidarAsync(x => x.EmpresaId == itens.EmpresaId &&
+                var bairroValido = await regiaoEntregaRepositorio.ValidarAsync(x => x.EmpresaId == empresaId &&
                                                                                x.Uf == uf &&
                                                                                x.Cidade == cidade &&
                                                                                x.Bairro == bairro,
@@ -86,7 +89,7 @@ namespace Comanda.Dominio.RegioesEntregas.Servicos
 
                 var regioesEntregasComando = new RegiaoEntregaComando
                 {
-                    EmpresaId = itens.EmpresaId,
+                    EmpresaId = empresaId,
                     Uf = uf,
                     Bairro = bairro,
                     Cidade = cidade,

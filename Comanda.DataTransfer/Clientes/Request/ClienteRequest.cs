@@ -5,7 +5,6 @@ namespace Comanda.DataTransfer.Clientes.Request
 {
     public class ClienteRequest
     {
-        public int EmpresaId { get; set; }
         public string Nome { get; set; }
         public string Telefone { get; set; }
         public int? PontosFidelidade { get; set; }

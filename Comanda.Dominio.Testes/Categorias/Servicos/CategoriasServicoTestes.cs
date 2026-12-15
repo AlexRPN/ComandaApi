@@ -6,6 +6,7 @@ using Comanda.Dominio.Categorias.Servicos;
 using Comanda.Dominio.Empresas.Comandos;
 using Comanda.Dominio.Empresas.Entidades;
 using Comanda.Dominio.Empresas.Repositorios.Interfaces;
+using Comanda.Dominio.Utils.AutenticacoesJwt.Servicos.Interfaces;
 using Comanda.Dominio.Utils.Consultas;
 using Comanda.Dominio.Utils.Enumeradores;
 using Comanda.Dominio.Utils.Filtros.Enumeradores;
@@ -23,6 +24,7 @@ namespace Comanda.Dominio.Testes.Categorias.Servicos
         private readonly EmpresaComando empresaComando;
         private readonly ICategoriaRepositorio categoriaRepositorioMock;
         private readonly IEmpresaRepositorio empresaRepositorioMock;
+        private readonly IUsuarioLogado usuarioLogadoMock;
         public CategoriasServicoTestes()
         {
             categoriaComando = Builder<CategoriaComando>.CreateNew()
@@ -45,7 +47,9 @@ namespace Comanda.Dominio.Testes.Categorias.Servicos
                 .Build();
             categoriaRepositorioMock = Substitute.For<ICategoriaRepositorio>();
             empresaRepositorioMock = Substitute.For<IEmpresaRepositorio>();
-            sut = new CategoriaServico(categoriaRepositorioMock, empresaRepositorioMock);
+            usuarioLogadoMock = Substitute.For<IUsuarioLogado>();
+            usuarioLogadoMock.EmpresaId.Returns(1);
+            sut = new CategoriaServico(categoriaRepositorioMock, empresaRepositorioMock, usuarioLogadoMock);
         }
 
         public class InserirAsyncMetodo : CategoriasServicoTestes
@@ -59,7 +63,11 @@ namespace Comanda.Dominio.Testes.Categorias.Servicos
                 // Mock para simular a recuperação da empresa válida do repositório
                 empresaRepositorioMock.RecuperarAsync(categoriaComando.EmpresaId, Arg.Any<CancellationToken>())
                     .Returns(Task.FromResult(empresaValida));
-                categoriaRepositorioMock.InserirAsync(Arg.Any<CategoriaComando>(), Arg.Any<CancellationToken>())
+
+                categoriaRepositorioMock.RecuperarAsync(Arg.Any<Expression<Func<Categoria, bool>>>(), Arg.Any<CancellationToken>())
+                    .Returns(Task.FromResult<Categoria?>(null));
+
+                categoriaRepositorioMock.InserirAsync(Arg.Any<Categoria>(), Arg.Any<CancellationToken>())
                     .Returns(Task.FromResult(new Categoria(categoriaComando)));
 
                 // Act
@@ -70,6 +78,24 @@ namespace Comanda.Dominio.Testes.Categorias.Servicos
                 Assert.Equal(categoriaComando.Descricao, resultado.Descricao);
                 Assert.Equal(categoriaComando.Status, resultado.Status);
                 Assert.Equal(categoriaComando.DataCadastro, resultado.DataCadastro);
+            }
+
+            [Fact]
+            public async Task Quando_CategoriaExistir_Espero_ArgumentException()
+            {
+                // Arrange
+                var empresaValida = new Empresa(empresaComando);
+                var categoriaExistente = new Categoria(categoriaComando);
+
+                // Mock para simular a recuperação da empresa válida do repositório
+                empresaRepositorioMock.RecuperarAsync(categoriaComando.EmpresaId, Arg.Any<CancellationToken>())
+                    .Returns(Task.FromResult(empresaValida));
+
+                categoriaRepositorioMock.RecuperarAsync(Arg.Any<Expression<Func<Categoria, bool>>>(), Arg.Any<CancellationToken>())
+                    .Returns(Task.FromResult(categoriaExistente));
+
+                // Act & Assert
+                await Assert.ThrowsAsync<ArgumentException>(() => sut.InserirAsync(categoriaComando, CancellationToken.None));
             }
         }
 

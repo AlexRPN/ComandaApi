@@ -6,6 +6,7 @@ using Comanda.Dominio.Usuarios.Repositorios.Interfaces;
 using Comanda.Dominio.Usuarios.Servicos.Interfaces;
 using Comanda.Dominio.Utils.Consultas;
 using Comanda.Dominio.Utils.Enumeradores;
+using Comanda.Dominio.Utils.AutenticacoesJwt.Servicos.Interfaces;
 using Comanda.Dominio.Utils.Filtros.Enumeradores;
 
 namespace Comanda.Dominio.Usuarios.Servicos
@@ -14,16 +15,21 @@ namespace Comanda.Dominio.Usuarios.Servicos
     {
         private readonly IUsuarioRepositorio usuarioRepositorio;
         private readonly IEmpresaServico empresaServico;
-        public UsuarioServico(IUsuarioRepositorio usuarioRepositorio, 
-                              IEmpresaServico empresaServico)
+        private readonly IUsuarioLogado usuarioLogado;
+        public UsuarioServico(IUsuarioRepositorio usuarioRepositorio,
+                              IEmpresaServico empresaServico,
+                              IUsuarioLogado usuarioLogado)
         {
             this.usuarioRepositorio = usuarioRepositorio;
             this.empresaServico = empresaServico;
+            this.usuarioLogado = usuarioLogado;
         }
 
         public async Task<Usuario> InserirAsync(UsuarioInserirComando comando, CancellationToken cancellationToken)
         {
-            await empresaServico.RecuperarAsync(comando.EmpresaId, cancellationToken);
+            var empresaId = usuarioLogado.EmpresaId;
+            comando.EmpresaId = empresaId;
+            await empresaServico.RecuperarAsync(empresaId, cancellationToken);
 
             await ValidarCpfAsync(comando.Cpf, cancellationToken);
 
@@ -43,6 +49,7 @@ namespace Comanda.Dominio.Usuarios.Servicos
 
         public Task<IQueryable<Usuario>> FiltrarAsync(UsuarioListarFiltro comando, CancellationToken cancellationToken)
         {
+            comando.EmpresaId = usuarioLogado.EmpresaId;
             return usuarioRepositorio.FiltrarAsync(comando, cancellationToken);
         }
 
@@ -53,7 +60,9 @@ namespace Comanda.Dominio.Usuarios.Servicos
 
         public async Task<Usuario> RecuperarPorIdAsync(int id, CancellationToken cancellationToken)
         {
-            var usuario = await usuarioRepositorio.RecuperarPorIdAsync(id, cancellationToken);
+            var empresaId = usuarioLogado.EmpresaId;
+            var usuario = await usuarioRepositorio.RecuperarAsync(
+                x => x.Id == id && x.EmpresaId == empresaId, cancellationToken);
 
             if (usuario == null)
             {
@@ -63,8 +72,9 @@ namespace Comanda.Dominio.Usuarios.Servicos
             return usuario;
         }
 
-        public async Task<Usuario> ValidarAsync(int id, int empresaId, CancellationToken cancellationToken)
+        public async Task<Usuario> ValidarAsync(int id, CancellationToken cancellationToken)
         {
+            var empresaId = usuarioLogado.EmpresaId;
             var usuario = await usuarioRepositorio.RecuperarAsync(
                 x => x.Id == id && x.EmpresaId == empresaId,
                 cancellationToken);
@@ -96,14 +106,16 @@ namespace Comanda.Dominio.Usuarios.Servicos
 
         public async Task<Usuario> EditarAsync(UsuarioEditarComando comando, CancellationToken cancellationToken)
         {
-            Usuario usuario = await usuarioRepositorio.RecuperarAsync(comando.Id, cancellationToken);
+            var empresaId = usuarioLogado.EmpresaId;
+            Usuario usuario = await usuarioRepositorio.RecuperarAsync(
+                x => x.Id == comando.Id && x.EmpresaId == empresaId, cancellationToken);
 
             if (usuario == null)
             {
                 throw new Exception("Usuário não encontrado!");
             }
 
-            usuario.SetEmpresaId(comando.EmpresaId);
+            usuario.SetEmpresaId(empresaId);
             usuario.SetNome(comando.Nome);
             usuario.SetCpf(comando.Cpf);
             usuario.SetEmail(comando.Email);
@@ -116,7 +128,9 @@ namespace Comanda.Dominio.Usuarios.Servicos
 
         public async Task<Usuario> AlterarStatusAsync(int id, StatusEnum status, CancellationToken cancellationToken)
         {
-            Usuario usuario = await usuarioRepositorio.RecuperarPorIdAsync(id, cancellationToken);
+            var empresaId = usuarioLogado.EmpresaId;
+            Usuario usuario = await usuarioRepositorio.RecuperarAsync(
+                x => x.Id == id && x.EmpresaId == empresaId, cancellationToken);
 
             if (usuario == null)
             {

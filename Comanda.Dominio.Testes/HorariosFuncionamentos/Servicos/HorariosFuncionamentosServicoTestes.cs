@@ -6,6 +6,7 @@ using Comanda.Dominio.HorariosFuncionamento.Comando;
 using Comanda.Dominio.HorariosFuncionamento.Entidades;
 using Comanda.Dominio.HorariosFuncionamento.Repositorios.Interfaces;
 using Comanda.Dominio.HorariosFuncionamento.Servicos;
+using Comanda.Dominio.Utils.AutenticacoesJwt.Servicos.Interfaces;
 using Comanda.Dominio.Utils.Enumeradores;
 using FizzWare.NBuilder;
 using FluentAssertions;
@@ -20,6 +21,7 @@ namespace Comanda.Dominio.Testes.HorariosFuncionamentos.Servicos
         private readonly HorarioFuncionamentoComando horarioFuncionamentoComando;
         private readonly IHorarioFuncionamentoRepositorio horarioFuncionamentoRepositorioMock;
         private readonly IEmpresaServico empresaServicoMock;
+        private readonly IUsuarioLogado usuarioLogadoMock;
         public HorariosFuncionamentosServicoTestes()
         {
             horarioFuncionamentoComando = Builder<HorarioFuncionamentoComando>
@@ -33,6 +35,8 @@ namespace Comanda.Dominio.Testes.HorariosFuncionamentos.Servicos
                 .Build();
             horarioFuncionamentoRepositorioMock = Substitute.For<IHorarioFuncionamentoRepositorio>();
             empresaServicoMock = Substitute.For<IEmpresaServico>();
+            usuarioLogadoMock = Substitute.For<IUsuarioLogado>();
+            usuarioLogadoMock.EmpresaId.Returns(1);
             empresaServicoMock.RecuperarAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
                 .Returns(new Empresa(new EmpresaComando
                 {
@@ -42,7 +46,7 @@ namespace Comanda.Dominio.Testes.HorariosFuncionamentos.Servicos
                     Telefone = "62999887766",
                     Email = "empresa@teste.com"
                 }));
-            sut = new HorarioFuncionamentoServico(horarioFuncionamentoRepositorioMock, empresaServicoMock);
+            sut = new HorarioFuncionamentoServico(horarioFuncionamentoRepositorioMock, empresaServicoMock, usuarioLogadoMock);
         }
 
         public class InserirAsyncMetodo : HorariosFuncionamentosServicoTestes
@@ -101,21 +105,13 @@ namespace Comanda.Dominio.Testes.HorariosFuncionamentos.Servicos
             }
 
             [Fact]
-            public async Task Quando_EmpresaForDiferente_Espero_ArgumentException()
+            public async Task Quando_ComandoContiverOutraEmpresa_Espero_UsarEmpresaDaClaim()
             {
                 var comando = new List<HorarioFuncionamentoComando>
                 {
                     new HorarioFuncionamentoComando
                     {
-                        EmpresaId = 1,
-                        DiaSemana = horarioFuncionamentoComando.DiaSemana,
-                        HoraAbertura = horarioFuncionamentoComando.HoraAbertura,
-                        HoraFechamento = horarioFuncionamentoComando.HoraFechamento,
-                        Status = horarioFuncionamentoComando.Status
-                    },
-                    new HorarioFuncionamentoComando
-                    {
-                        EmpresaId = 2,
+                        EmpresaId = 999,
                         DiaSemana = DiaSemanaEnum.Segunda,
                         HoraAbertura = horarioFuncionamentoComando.HoraAbertura,
                         HoraFechamento = horarioFuncionamentoComando.HoraFechamento,
@@ -123,12 +119,17 @@ namespace Comanda.Dominio.Testes.HorariosFuncionamentos.Servicos
                     }
                 };
 
-                Func<Task> act = () =>
-                    sut.InserirAsync(comando, CancellationToken.None);
+                horarioFuncionamentoRepositorioMock.InserirAsync(Arg.Any<IEnumerable<HorarioFuncionamentoComando>>(), Arg.Any<CancellationToken>())
+                    .Returns(callInfo => callInfo.Arg<IEnumerable<HorarioFuncionamentoComando>>()
+                        .Select(x => new HorarioFuncionamento(x))
+                        .ToList());
 
-                await act.Should()
-                    .ThrowAsync<ArgumentException>()
-                    .WithMessage("Todos os horários devem pertencer à mesma empresa!");
+                var resultado = await sut.InserirAsync(comando, CancellationToken.None);
+
+                resultado.Should().ContainSingle();
+                resultado.Single().EmpresaId.Should().Be(usuarioLogadoMock.EmpresaId);
+                await horarioFuncionamentoRepositorioMock.Received(1)
+                    .InserirAsync(Arg.Is<IEnumerable<HorarioFuncionamentoComando>>(x => x.All(item => item.EmpresaId == usuarioLogadoMock.EmpresaId)), Arg.Any<CancellationToken>());
             }
 
             [Fact]
@@ -198,7 +199,7 @@ namespace Comanda.Dominio.Testes.HorariosFuncionamentos.Servicos
 
                 horarioFuncionamentoRepositorioMock.ListarAsync(Arg.Any<Expression<Func<HorarioFuncionamento, bool>>>(), Arg.Any<CancellationToken>()).Returns(horariosFuncionamento);
 
-                var resultado = await sut.RecuperarAsync(horarioFuncionamentoComando.EmpresaId, CancellationToken.None);
+                var resultado = await sut.RecuperarAsync(CancellationToken.None);
 
                 resultado.Should().NotBeNull();
                 resultado.ToList().ForEach(x => x.EmpresaId.Should().Be(horarioFuncionamentoComando.EmpresaId));
@@ -290,13 +291,13 @@ namespace Comanda.Dominio.Testes.HorariosFuncionamentos.Servicos
             }
 
             [Fact]
-            public async Task Quando_EditarAsyncForChamadoComEmpresasDiferentes_Espero_ArgumentException()
+            public async Task Quando_EditarAsyncForChamadoComEmpresasDiferentes_Espero_UsarEmpresaDaClaim()
             {
                 var comandoEditar = new List<HorarioFuncionamentoEditarComando>
                 {
                     new HorarioFuncionamentoEditarComando
                     {
-                        EmpresaId = horarioFuncionamentoComando.EmpresaId,
+                        EmpresaId = 1,
                         DiaSemana = DiaSemanaEnum.Segunda,
                         HoraAbertura = horarioFuncionamentoComando.HoraAbertura,
                         HoraFechamento = horarioFuncionamentoComando.HoraFechamento
@@ -315,13 +316,20 @@ namespace Comanda.Dominio.Testes.HorariosFuncionamentos.Servicos
                     new HorarioFuncionamento(horarioFuncionamentoComando)
                 };
 
-                horarioFuncionamentoRepositorioMock.ListarAsync(Arg.Any<Expression<Func<HorarioFuncionamento, bool>>>(), 
+                horarioFuncionamentoRepositorioMock.ListarAsync(Arg.Any<Expression<Func<HorarioFuncionamento, bool>>>(),
                                                                 Arg.Any<CancellationToken>())
                                                    .Returns(horariosExistentes);
+                horarioFuncionamentoRepositorioMock.InserirAsync(Arg.Any<IEnumerable<HorarioFuncionamentoComando>>(),
+                                                                 Arg.Any<CancellationToken>())
+                    .Returns(callInfo => callInfo.Arg<IEnumerable<HorarioFuncionamentoComando>>()
+                        .Select(x => new HorarioFuncionamento(x))
+                        .ToList());
 
-                Func<Task> act = async () => await sut.EditarAsync(comandoEditar, CancellationToken.None);
+                var resultado = await sut.EditarAsync(comandoEditar, CancellationToken.None);
 
-                await act.Should().ThrowAsync<ArgumentException>().WithMessage("Todos os horários devem pertencer à mesma empresa!");
+                resultado.Should().Contain(x => x.DiaSemana == DiaSemanaEnum.Terca && x.EmpresaId == usuarioLogadoMock.EmpresaId);
+                await horarioFuncionamentoRepositorioMock.Received(2)
+                    .InserirAsync(Arg.Is<IEnumerable<HorarioFuncionamentoComando>>(x => x.All(item => item.EmpresaId == usuarioLogadoMock.EmpresaId)), Arg.Any<CancellationToken>());
             }
         }
     }

@@ -12,7 +12,7 @@ namespace Comanda.Dominio.Usuarios.Servicos.Interfaces
         Task<Usuario> InserirAsync(UsuarioInserirComando comando, CancellationToken cancellationToken);
         Task<Usuario> ValidarCpfAsync(string cpf, CancellationToken cancellationToken);
         Task<Usuario> RecuperarPorIdAsync(int id, CancellationToken cancellationToken);
-        Task<Usuario> ValidarAsync(int id, int empresaId, CancellationToken cancellationToken);
+        Task<Usuario> ValidarAsync(int id, CancellationToken cancellationToken);
         Task<IQueryable<Usuario>> FiltrarAsync(UsuarioListarFiltro comando, CancellationToken cancellationToken);
         Task<PaginacaoConsulta<Usuario>> ListarPaginadoAsync(IQueryable<Usuario> query, int qt, int pg, string cpOrd,
                                                              TipoOrdenacaoEnum tpOrd, CancellationToken cancellationToken);

@@ -48,7 +48,7 @@ namespace ComandaApi.Controllers.RegioesEntregas
         [HttpGet]
         [Authorize]
         [Route("listar")]
-        public async Task<ActionResult> ListarAsync([FromQuery] RegiaoEntregaListarRequest request, 
+        public async Task<ActionResult> ListarAsync([FromBody] RegiaoEntregaListarRequest request, 
                                                                CancellationToken cancellationToken)
         {
             var response = await regiaoEntregaAppServico.ListarAsync(request, cancellationToken);

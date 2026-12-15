@@ -6,7 +6,6 @@ using Comanda.DataTransfer.EnderecosEmpresas.Response;
 using Comanda.DataTransfer.HorariosFuncionamento.Response;
 using Comanda.DataTransfer.Usuarios.Request;
 using Comanda.DataTransfer.Usuarios.Response;
-using Comanda.Dominio.Empresas.Servicos.Interfaces;
 using Comanda.Dominio.Usuarios.Comandos;
 using Comanda.Dominio.Usuarios.Entidades;
 using Comanda.Dominio.Usuarios.Repositorios.Filtros;
@@ -21,16 +20,13 @@ namespace Comanda.Aplicacao.Usuarios.Servicos
     public class UsuarioAppServico : IUsuarioAppServico
     {
         private readonly IUsuarioServico usuarioServico;
-        private readonly IEmpresaServico empresaServico;
         private readonly ILogger<UsuarioAppServico> logger;
         private readonly IUnitOfWork unitOfWork;
         public UsuarioAppServico(IUsuarioServico usuarioServico,
-                                 IEmpresaServico empresaServico,
                                  ILogger<UsuarioAppServico> logger,
                                  IUnitOfWork unitOfWork)
         {
             this.usuarioServico = usuarioServico;
-            this.empresaServico = empresaServico;
             this.logger = logger;
             this.unitOfWork = unitOfWork;
         }
@@ -43,8 +39,6 @@ namespace Comanda.Aplicacao.Usuarios.Servicos
                 await unitOfWork.BeginTransactionAsync(cancellationToken);
 
                 logger.LogInformation("Iniciando inserção de usuário.");
-                await empresaServico.ValidarAsync(comando.EmpresaId, cancellationToken);
-
                 await usuarioServico.InserirAsync(comando, cancellationToken);
 
                 var mensagem = $"Usuário {comando.Nome} inserido com sucesso.";

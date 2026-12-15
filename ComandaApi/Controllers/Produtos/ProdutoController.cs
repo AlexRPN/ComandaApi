@@ -40,7 +40,7 @@ namespace ComandaApi.Controllers.Produtos
         [HttpGet]
         [Authorize]
         [Route("listar")]
-        public async Task<IActionResult> ListarPaginadoAsync([FromQuery] ProdutoListarRequest request, 
+        public async Task<IActionResult> ListarPaginadoAsync([FromBody] ProdutoListarRequest request, 
                                                                          CancellationToken cancellationToken)
         {
             var produtos = await produtoAppServico.ListarPaginadoAsync(request, cancellationToken);

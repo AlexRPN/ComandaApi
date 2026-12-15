@@ -5,6 +5,7 @@ using Comanda.Dominio.Categorias.Repositorios.Interfaces;
 using Comanda.Dominio.Categorias.Servicos.Interfaces;
 using Comanda.Dominio.Empresas.Repositorios.Interfaces;
 using Comanda.Dominio.Utils.Consultas;
+using Comanda.Dominio.Utils.AutenticacoesJwt.Servicos.Interfaces;
 using Comanda.Dominio.Utils.Enumeradores;
 using Comanda.Dominio.Utils.Filtros.Enumeradores;
 
@@ -15,34 +16,48 @@ namespace Comanda.Dominio.Categorias.Servicos
         private const string CATEGORIA_ALTERADA_SUCESSO = "Status alterado com sucesso!";
         private readonly ICategoriaRepositorio categoriaRepositorio;
         private readonly IEmpresaRepositorio empresaRepositorio;
+        private readonly IUsuarioLogado usuarioLogado;
         public CategoriaServico(ICategoriaRepositorio categoriaRepositorio,
-                                IEmpresaRepositorio empresaRepositorio)
+                                IEmpresaRepositorio empresaRepositorio,
+                                IUsuarioLogado usuarioLogado)
         {
             this.categoriaRepositorio = categoriaRepositorio;
             this.empresaRepositorio = empresaRepositorio;
+            this.usuarioLogado = usuarioLogado;
         }
 
         public async Task<Categoria> InserirAsync(CategoriaComando comando, CancellationToken cancellationToken)
         {
-            var empresaValida = await empresaRepositorio.RecuperarAsync(comando.EmpresaId, cancellationToken);
+            var empresaId = usuarioLogado.EmpresaId;
+            var empresaValida = await empresaRepositorio.RecuperarAsync(empresaId, cancellationToken);
 
-            var categoria = new CategoriaComando
+            var categoriaExistente = await categoriaRepositorio.RecuperarAsync(x => x.Nome == comando.Nome &&
+                                                                                   x.EmpresaId == empresaId, cancellationToken);
+
+            if (categoriaExistente != null)
             {
-                EmpresaId = empresaValida.Id,
-                Nome = comando.Nome,
-                Descricao = comando.Descricao,
-                Status = StatusEnum.Ativo,
-                DataCadastro = DateTime.UtcNow,
-                DataAlteracao = DateTime.UtcNow
-            };
+                throw new ArgumentException("Categoria já cadastrada!");
+            }
+
+            var categoria = new Categoria(
+                new CategoriaComando
+                {
+                    EmpresaId = empresaValida.Id,
+                    Nome = comando.Nome,
+                    Descricao = comando.Descricao,
+                    Status = StatusEnum.Ativo,
+                    DataCadastro = DateTime.UtcNow,
+                    DataAlteracao = DateTime.UtcNow
+                });
 
             return await categoriaRepositorio.InserirAsync(categoria, cancellationToken);
         }
 
         public async Task<Categoria> EditarAsync(CategoriaEditarComando comando, CancellationToken cancellationToken)
         {
+            var empresaId = usuarioLogado.EmpresaId;
             Categoria? categoria = await categoriaRepositorio.RecuperarAsync(x => x.Id == comando.Id &&
-                                                                             x.EmpresaId == comando.EmpresaId, cancellationToken);
+                                                                             x.EmpresaId == empresaId, cancellationToken);
 
             if (categoria == null)
             {
@@ -58,7 +73,9 @@ namespace Comanda.Dominio.Categorias.Servicos
 
         public async Task<Categoria> RecuperarPorIdAsync(int id, CancellationToken cancellationToken)
         {
-            Categoria? categoria = await categoriaRepositorio.RecuperarAsync(x => x.Id == id, cancellationToken);
+            var empresaId = usuarioLogado.EmpresaId;
+            Categoria? categoria = await categoriaRepositorio.RecuperarAsync(
+                x => x.Id == id && x.EmpresaId == empresaId, cancellationToken);
 
             if (categoria == null)
             {
@@ -70,6 +87,7 @@ namespace Comanda.Dominio.Categorias.Servicos
 
         public async Task<IQueryable<Categoria>> FiltrarAsync(CategoriaListarFiltro filtro, CancellationToken cancellationToken)
         {
+            filtro.EmpresaId = usuarioLogado.EmpresaId;
             return await categoriaRepositorio.FiltrarAsync(filtro, cancellationToken);
         }
 
@@ -81,7 +99,9 @@ namespace Comanda.Dominio.Categorias.Servicos
 
         public async Task<string> AlterarStatusAsync(int id, StatusEnum status, CancellationToken cancellationToken)
         {
-            Categoria categoria = await categoriaRepositorio.RecuperarAsync(x => x.Id == id, cancellationToken);
+            var empresaId = usuarioLogado.EmpresaId;
+            Categoria categoria = await categoriaRepositorio.RecuperarAsync(
+                x => x.Id == id && x.EmpresaId == empresaId, cancellationToken);
 
             if (categoria == null)
             {

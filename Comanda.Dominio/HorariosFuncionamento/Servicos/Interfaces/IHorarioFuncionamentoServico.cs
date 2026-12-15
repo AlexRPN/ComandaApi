@@ -7,6 +7,6 @@ namespace Comanda.Dominio.HorariosFuncionamento.Servicos.Interfaces
     {
         Task<IEnumerable<HorarioFuncionamento>> InserirAsync(IEnumerable<HorarioFuncionamentoComando> comando, CancellationToken cancellationToken);
         Task<IEnumerable<HorarioFuncionamento>> EditarAsync(IEnumerable<HorarioFuncionamentoEditarComando> comando, CancellationToken cancellationToken);
-        Task<IEnumerable<HorarioFuncionamento>> RecuperarAsync(int idEmpresa, CancellationToken cancellationToken);
+        Task<IEnumerable<HorarioFuncionamento>> RecuperarAsync(CancellationToken cancellationToken);
     }
 }

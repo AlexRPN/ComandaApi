@@ -3,7 +3,6 @@ using Comanda.Aplicacao.RegioesEntregas.Servicos.Interfaces;
 using Comanda.Aplicacao.Transacoes.Interfaces;
 using Comanda.DataTransfer.RegioesEntregas.Request;
 using Comanda.DataTransfer.RegioesEntregas.Response;
-using Comanda.Dominio.Empresas.Servicos.Interfaces;
 using Comanda.Dominio.RegioesEntregas.Comandos;
 using Comanda.Dominio.RegioesEntregas.Entidades;
 using Comanda.Dominio.RegioesEntregas.Repositorios.Filtros;
@@ -17,16 +16,13 @@ namespace Comanda.Aplicacao.RegioesEntregas.Servicos
     public class RegiaoEntregaAppServico : IRegiaoEntregaAppServico
     {
         private readonly IRegiaoEntregaServico regiaoEntregaServico;
-        private readonly IEmpresaServico empresaServico;
         private readonly ILogger<RegiaoEntregaAppServico> logger;
         private readonly IUnitOfWork unitOfWork;
         public RegiaoEntregaAppServico(IRegiaoEntregaServico regiaoEntregaServico,
-                                       IEmpresaServico empresaServico,
                                        ILogger<RegiaoEntregaAppServico> logger,
                                        IUnitOfWork unitOfWork)
         {
             this.regiaoEntregaServico = regiaoEntregaServico;
-            this.empresaServico = empresaServico;
             this.logger = logger;
             this.unitOfWork = unitOfWork;
         }
@@ -107,16 +103,6 @@ namespace Comanda.Aplicacao.RegioesEntregas.Servicos
 
                 await unitOfWork.BeginTransactionAsync(cancellationToken);
                 logger.LogInformation("Iniciando inserção das regiões de entrega!");
-
-                int empresaId = request[0].EmpresaId;
-
-                if (request.Any(x => x.EmpresaId != empresaId))
-                {
-                    throw new ArgumentException("Todas as regiões devem pertencer à mesma empresa.");
-                }
-
-                logger.LogInformation($"Validando empresa {empresaId}!");
-                await empresaServico.RecuperarAsync(empresaId, cancellationToken);
 
                 List<RegiaoEntregaComando> comando = request.Adapt<List<RegiaoEntregaComando>>();
 

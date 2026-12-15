@@ -9,6 +9,7 @@ using Comanda.Dominio.Pedidos.Repositorios.Interfaces;
 using Comanda.Dominio.Pedidos.Servicos.Interfaces;
 using Comanda.Dominio.Produtos.Servicos.Interfaces;
 using Comanda.Dominio.Usuarios.Servicos.Interfaces;
+using Comanda.Dominio.Utils.AutenticacoesJwt.Servicos.Interfaces;
 using Comanda.Dominio.Utils.Enumeradores;
 
 namespace Comanda.Dominio.Pedidos.Servicos
@@ -22,13 +23,15 @@ namespace Comanda.Dominio.Pedidos.Servicos
         private readonly IUsuarioServico usuarioServico;
         private readonly IProdutoServico produtoServico;
         private readonly IAdicionalServico adicionalServico;
+        private readonly IUsuarioLogado usuarioLogado;
         public PedidoServico(IPedidoRepositorio pedidoRepositorio,
                              IEmpresaServico empresaServico,
                              IClienteServico clienteServico,
                              IMesaServico mesaServico,
                              IUsuarioServico usuarioServico,
                              IProdutoServico produtoServico,
-                             IAdicionalServico adicionalServico)
+                             IAdicionalServico adicionalServico,
+                             IUsuarioLogado usuarioLogado)
         {
             this.pedidoRepositorio = pedidoRepositorio;
             this.empresaServico = empresaServico;
@@ -37,14 +40,17 @@ namespace Comanda.Dominio.Pedidos.Servicos
             this.usuarioServico = usuarioServico;
             this.produtoServico = produtoServico;
             this.adicionalServico = adicionalServico;
+            this.usuarioLogado = usuarioLogado;
         }
 
         public async Task<Pedido> InserirAsync(PedidoComando comando, CancellationToken cancellationToken)
         {
+            comando.EmpresaId = usuarioLogado.EmpresaId;
+            comando.UsuarioId = usuarioLogado.UsuarioId;
             var empresaValida = await empresaServico.ValidarAsync(comando.EmpresaId, cancellationToken);
 
-            var cliente = await clienteServico.RecuperarPorTelefoneAsync(comando.TelefoneCliente, 
-                                                                         comando.EmpresaId, cancellationToken);
+            var cliente = await clienteServico.RecuperarPorTelefoneAsync(
+                comando.TelefoneCliente, cancellationToken);
 
             comando.ClienteId = cliente.Id;
             comando.Cliente = cliente;
@@ -61,12 +67,12 @@ namespace Comanda.Dominio.Pedidos.Servicos
                     throw new ArgumentException("A mesa deve ser informada para pedidos do tipo Mesa.");
                 }
 
-                await mesaServico.ValidarAsync(comando.MesaId.Value, empresaValida.Id, cancellationToken);
+                await mesaServico.ValidarAsync(comando.MesaId.Value, cancellationToken);
             }
 
             if (comando.UsuarioId.HasValue)
             {
-                await usuarioServico.ValidarAsync(comando.UsuarioId.Value, empresaValida.Id, cancellationToken);
+                await usuarioServico.ValidarAsync(comando.UsuarioId.Value, cancellationToken);
             }
 
             if (comando.ItensPedido is null || comando.ItensPedido.Count == 0)
@@ -170,7 +176,9 @@ namespace Comanda.Dominio.Pedidos.Servicos
 
         public async Task<Pedido> RecuperarAsync(int idPedido, CancellationToken cancellationToken)
         {
-            var pedido = await pedidoRepositorio.RecuperarAsync(idPedido, cancellationToken);
+            var empresaId = usuarioLogado.EmpresaId;
+            var pedido = await pedidoRepositorio.RecuperarAsync(
+                x => x.Id == idPedido && x.EmpresaId == empresaId, cancellationToken);
 
             if(pedido is null)
             {
