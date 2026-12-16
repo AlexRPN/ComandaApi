@@ -70,7 +70,7 @@ namespace ComandaApi.Controllers.Categorias
         [HttpGet]
         [Authorize]
         [Route("listar")]
-        public async Task<ActionResult> ListarAsync([FromBody] CategoriaListarRequest filtro, CancellationToken cancellationToken)
+        public async Task<ActionResult> ListarAsync([FromQuery] CategoriaListarRequest filtro, CancellationToken cancellationToken)
         {
             var response = await categoriaAppServico.ListarPaginadoAsync(filtro, cancellationToken);
             return Ok(response);
