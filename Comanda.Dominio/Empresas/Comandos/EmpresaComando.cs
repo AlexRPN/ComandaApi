@@ -18,6 +18,7 @@ namespace Comanda.Dominio.Empresas.Comandos
         public StatusEnum Status { get; set; }
         public DateTime DataCadastro { get; set; }
         public DateTime DataAlteracao { get; set; }
+        public string Slug { get; set; }
         public EnderecoEmpresaComando Endereco { get; set; }
         public IEnumerable<HorarioFuncionamentoComando> HorariosFuncionamento { get; set; }
     }

@@ -32,6 +32,8 @@ namespace Comanda.Dominio.Testes.Empresas.Entidades
                     BannerPrincipal = "banner.png",
                     Status = StatusEnum.Ativo,
                     DataCadastro = DateTime.Now,
+                    DataAlteracao = DateTime.Now,
+                    Slug = "empresa-teste"
                 };
 
                 // Act
@@ -49,6 +51,32 @@ namespace Comanda.Dominio.Testes.Empresas.Entidades
                 Assert.Equal(comando.BannerPrincipal, empresa.BannerPrincipal);
                 Assert.Equal(comando.Status, empresa.Status);
                 Assert.Equal(comando.DataCadastro, empresa.DataCadastro);
+                Assert.Equal(comando.DataAlteracao, empresa.DataAlteracao);
+                Assert.Equal(comando.Slug, empresa.Slug);
+            }
+        }
+
+        public class SetSlug : EmpresasTestes
+        {
+            [Fact]
+            public void Quando_SlugForValido_Espero_PropriedadeAtualizada()
+            {
+                const string novoSlug = "nova-empresa";
+
+                sut.SetSlug(novoSlug);
+
+                Assert.Equal(novoSlug, sut.Slug);
+            }
+
+            [Theory]
+            [InlineData(null)]
+            [InlineData("")]
+            [InlineData("   ")]
+            public void Quando_SlugForNuloOuVazio_Espero_ArgumentException(string slug)
+            {
+                var exception = Assert.Throws<ArgumentException>(() => sut.SetSlug(slug));
+
+                Assert.Equal("O Slug da empresa não pode ser nulo ou vazio!", exception.Message);
             }
         }
 

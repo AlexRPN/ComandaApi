@@ -51,6 +51,7 @@ namespace Comanda.Dominio.Empresas.Entidades
         public StatusEnum Status { get; private set; }
         public DateTime DataCadastro { get; private set; }
         public DateTime DataAlteracao { get; private set; }
+        public string Slug { get; private set; }
 
         private Empresa()
         {
@@ -70,6 +71,17 @@ namespace Comanda.Dominio.Empresas.Entidades
             Status = comando.Status;
             DataCadastro = comando.DataCadastro;
             SetDataAlteracao(comando.DataAlteracao);
+            SetSlug(comando.Slug);
+        }
+
+        public void SetSlug(string slug)
+        {
+            if(string.IsNullOrWhiteSpace(slug))
+            {
+                throw new ArgumentException("O Slug da empresa não pode ser nulo ou vazio!");
+            }
+
+            Slug = slug;
         }
 
         public void SetNomeFantasia(string nomeFantasia)

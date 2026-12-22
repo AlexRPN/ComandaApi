@@ -31,6 +31,7 @@ namespace Comanda.Dominio.Testes.Empresas.Servicos
                 .With(x => x.InscricaoEstadual = "1234567890")
                 .With(x => x.Telefone = "6212345678")
                 .With(x => x.Email = "teste@empresa.com")
+                .With(x => x.Slug = "empresa-teste")
                 .With(x => x.Status = StatusEnum.Ativo)
                 .With(x => x.Logo = "logo.png")
                 .With(x => x.BannerPrincipal = "banner.png")
@@ -251,6 +252,33 @@ namespace Comanda.Dominio.Testes.Empresas.Servicos
 
                 await act.Should().ThrowAsync<ArgumentException>()
                          .WithMessage("A Empresa informada não foi encontrada!");
+            }
+        }
+
+        public class RecuperarPorSlugAsyncMetodo : EmpresasServicoTestes
+        {
+            [Fact]
+            public async Task Quando_SlugExistir_Espero_RetornarEmpresa()
+            {
+                var empresaEsperada = new Empresa(empresaComando);
+                empresaRepositorioMock.RecuperarAsync(Arg.Any<Expression<Func<Empresa, bool>>>(), Arg.Any<CancellationToken>())
+                    .Returns(empresaEsperada);
+
+                var resultado = await sut.RecuperarPorSlugAsync(empresaComando.Slug, CancellationToken.None);
+
+                resultado.Should().BeSameAs(empresaEsperada);
+            }
+
+            [Fact]
+            public async Task Quando_SlugNaoExistir_Espero_ArgumentException()
+            {
+                empresaRepositorioMock.RecuperarAsync(Arg.Any<Expression<Func<Empresa, bool>>>(), Arg.Any<CancellationToken>())
+                    .Returns((Empresa?)null);
+
+                Func<Task> act = () => sut.RecuperarPorSlugAsync("inexistente", CancellationToken.None);
+
+                await act.Should().ThrowAsync<ArgumentException>()
+                    .WithMessage("Empresa não encontrada com o slug informado!");
             }
         }
     }

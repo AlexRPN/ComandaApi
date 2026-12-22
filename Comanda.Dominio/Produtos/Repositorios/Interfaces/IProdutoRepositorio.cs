@@ -8,7 +8,7 @@ namespace Comanda.Dominio.Produtos.Repositorios.Interfaces
     public interface IProdutoRepositorio : IGenericoRepositorio<Produto>
     {
         Task<Produto> InserirAsync(ProdutoComando comando, CancellationToken cancellationToken);
-        Task<Produto?> RecuperarComVariacoesAsync(int idProduto, CancellationToken cancellationToken);
+        Task<Produto?> RecuperarComVariacoesAsync(int idProduto, int empresaId, CancellationToken cancellationToken);
         Task<IQueryable<Produto>> FiltrarAsync(ProdutoListarFiltro filtro, CancellationToken cancellationToken);
     }
 }

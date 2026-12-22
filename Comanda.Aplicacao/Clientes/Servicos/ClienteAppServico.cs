@@ -10,6 +10,7 @@ using Comanda.Dominio.Clientes.Servicos.Interfaces;
 using Comanda.Dominio.EnderecoClientes.Comandos;
 using Comanda.Dominio.EnderecoClientes.Entidades;
 using Comanda.Dominio.EnderecoClientes.Servicos.Interfaces;
+using Comanda.Dominio.Utils.AutenticacoesJwt.Servicos.Interfaces;
 using Comanda.Dominio.Utils.Consultas;
 using Comanda.Dominio.Utils.Enumeradores;
 using Mapster;
@@ -21,15 +22,18 @@ namespace Comanda.Aplicacao.Clientes.Servicos
     {
         private readonly IClienteServico clienteServico;
         private readonly IEnderecoClienteServico enderecoClienteServico;
+        private readonly IUsuarioLogado usuarioLogado;
         private readonly ILogger<ClienteAppServico> logger;
         private readonly IUnitOfWork unitOfWork;
         public ClienteAppServico(IClienteServico clienteServico,
+                                 IUsuarioLogado usuarioLogado,
                                  IEnderecoClienteServico enderecoClienteServico,
                                  ILogger<ClienteAppServico> logger,
                                  IUnitOfWork unitOfWork)
         {
             this.clienteServico = clienteServico;
             this.enderecoClienteServico = enderecoClienteServico;
+            this.usuarioLogado = usuarioLogado;
             this.logger = logger;
             this.unitOfWork = unitOfWork;
         }
@@ -45,6 +49,7 @@ namespace Comanda.Aplicacao.Clientes.Servicos
 
                 logger.LogInformation("Iniciando inserção de cliente.");
 
+                comando.EmpresaId = usuarioLogado.EmpresaId;
                 Cliente cliente = await clienteServico.InserirAsync(comando, cancellationToken);
 
                 if (cliente == null)
@@ -84,6 +89,8 @@ namespace Comanda.Aplicacao.Clientes.Servicos
                 await unitOfWork.BeginTransactionAsync(cancellationToken);
 
                 logger.LogInformation("Iniciando atualização do cliente: {Nome}", request.Nome);
+
+                clienteComando.EmpresaId = usuarioLogado.EmpresaId;
                 Cliente cliente = await clienteServico.EditarAsync(clienteComando, cancellationToken);
 
                 endereco.ClienteId = request.Id;
@@ -107,6 +114,8 @@ namespace Comanda.Aplicacao.Clientes.Servicos
         public async Task<PaginacaoConsulta<ClienteResponse>> ListarAsync(ClienteListarRequest request, CancellationToken cancellationToken)
         {
             ClienteListarFiltro filtro = request.Adapt<ClienteListarFiltro>();
+
+            filtro.EmpresaId = usuarioLogado.EmpresaId;
             IQueryable<Cliente> query = await clienteServico.FiltrarAsync(filtro, cancellationToken);
 
             PaginacaoConsulta<Cliente> clientes = await clienteServico.ListarPaginadoAsync(query, request.Qt, request.Pg, request.CpOrd, request.TpOrd, cancellationToken);
@@ -119,7 +128,8 @@ namespace Comanda.Aplicacao.Clientes.Servicos
         {
             try
             {
-                Cliente cliente = await clienteServico.RecuperarAsync(id, cancellationToken);
+                var empresaId = usuarioLogado.EmpresaId;
+                Cliente cliente = await clienteServico.RecuperarAsync(id, empresaId, cancellationToken);
 
                 var clienteResponse = cliente.Adapt<ClienteResponse>();
                 clienteResponse.Endereco = cliente.EnderecoCliente.Adapt<EnderecoClienteResponse>();
@@ -139,7 +149,8 @@ namespace Comanda.Aplicacao.Clientes.Servicos
             {
                 await unitOfWork.BeginTransactionAsync(cancellationToken);
 
-                var statusAlterado = await clienteServico.AlterarStatusAsync(id, status, cancellationToken);
+                var empresaId = usuarioLogado.EmpresaId;
+                var statusAlterado = await clienteServico.AlterarStatusAsync(id, status, empresaId, cancellationToken);
 
                 await unitOfWork.CommitAsync(cancellationToken);
                 await unitOfWork.CommitTransactionAsync(cancellationToken);

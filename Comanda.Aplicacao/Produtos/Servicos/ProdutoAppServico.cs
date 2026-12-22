@@ -19,6 +19,7 @@ using Comanda.Dominio.ProdutosGruposAdicionais.Servicos;
 using Comanda.Dominio.ProdutosGruposAdicionais.Servicos.Interfaces;
 using Comanda.Dominio.ProdutosVariacoes.Comandos;
 using Comanda.Dominio.ProdutosVariacoes.Services.Interfaces;
+using Comanda.Dominio.Utils.AutenticacoesJwt.Servicos.Interfaces;
 using Comanda.Dominio.Utils.Consultas;
 using Mapster;
 using Microsoft.Extensions.Logging;
@@ -33,6 +34,7 @@ namespace Comanda.Aplicacao.Produtos.Servicos
         private readonly IGrupoAdicionalServico grupoAdicionalServico;
         private readonly IAdicionalServico adicionalServico;
         private readonly IProdutoGrupoAdicionalServico produtoGrupoAdicionalServico;
+        private readonly IUsuarioLogado usuarioLogado;
         private readonly ILogger<ProdutoAppServico> logger;
         private readonly IUnitOfWork unitOfWork;
 
@@ -42,6 +44,7 @@ namespace Comanda.Aplicacao.Produtos.Servicos
                                  IGrupoAdicionalServico grupoAdicionalServico,
                                  IAdicionalServico adicionalServico,
                                  IProdutoGrupoAdicionalServico produtoGrupoAdicionalServico,
+                                 IUsuarioLogado usuarioLogado,
                                  ILogger<ProdutoAppServico> logger,
                                  IUnitOfWork unitOfWork)
         {
@@ -51,6 +54,7 @@ namespace Comanda.Aplicacao.Produtos.Servicos
             this.grupoAdicionalServico = grupoAdicionalServico;
             this.adicionalServico = adicionalServico;
             this.produtoGrupoAdicionalServico = produtoGrupoAdicionalServico;
+            this.usuarioLogado = usuarioLogado;
             this.logger = logger;
             this.unitOfWork = unitOfWork;
         }
@@ -66,6 +70,7 @@ namespace Comanda.Aplicacao.Produtos.Servicos
 
                 logger.LogInformation("Iniciando inserção do produto.");
 
+                produtoComando.EmpresaId = usuarioLogado.EmpresaId;
                 var produtoInserido = await produtoServico.InserirAsync(produtoComando, cancellationToken);
 
                 if (produtoInserido is null)
@@ -133,6 +138,7 @@ namespace Comanda.Aplicacao.Produtos.Servicos
         {
             ProdutoListarFiltro filtro = request.Adapt<ProdutoListarFiltro>();
 
+            filtro.EmpresaId = usuarioLogado.EmpresaId;
             IQueryable<Produto> query = await produtoServico.FiltrarAsync(filtro, cancellationToken);
 
             PaginacaoConsulta<Produto> produtos = await produtoServico.ListarPaginadoAsync(query, 
