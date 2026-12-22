@@ -10,14 +10,14 @@ namespace Comanda.Dominio.Clientes.Servicos.Interfaces
     public interface IClienteServico
     {
         Task<Cliente> InserirAsync(ClienteComando comando, CancellationToken cancellationToken);
-        Task ValidarTelefoneDuplicadoAsync(string telefone, CancellationToken cancellationToken);
+        Task ValidarTelefoneDuplicadoAsync(string telefone, int empresaId, CancellationToken cancellationToken);
         Task<Cliente> EditarAsync(ClienteEditarComando comando, CancellationToken cancellationToken);
-        Task<Cliente> RecuperarAsync(int id, CancellationToken cancellationToken);
-        Task<Cliente> RecuperarPorTelefoneAsync(string telefone, CancellationToken cancellationToken);
+        Task<Cliente> RecuperarAsync(int id, int empresaId, CancellationToken cancellationToken);
+        Task<Cliente> RecuperarPorTelefoneAsync(string telefone, int empresaId, CancellationToken cancellationToken);
         Task<IQueryable<Cliente>> FiltrarAsync(ClienteListarFiltro filtro, CancellationToken cancellationToken);
         Task<PaginacaoConsulta<Cliente>> ListarPaginadoAsync(IQueryable<Cliente> query, int qt, int pg, string cpOrd,
                                                              TipoOrdenacaoEnum tpOrd,
                                                              CancellationToken cancellationToken);
-        Task<Cliente> AlterarStatusAsync(int id, StatusEnum status, CancellationToken cancellationToken);
+        Task<Cliente> AlterarStatusAsync(int id, StatusEnum status, int empresaId, CancellationToken cancellationToken);
     }
 }

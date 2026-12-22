@@ -29,6 +29,7 @@ namespace Comanda.Dominio.Empresas.Servicos
                 Email = comando.Email,
                 Logo = comando.Logo,
                 BannerPrincipal = comando.BannerPrincipal,
+                Slug = SlugHelper.GerarSlug(comando.NomeFantasia),
                 Status = StatusEnum.Ativo,
                 DataCadastro = DateTime.UtcNow
             };
@@ -86,6 +87,18 @@ namespace Comanda.Dominio.Empresas.Servicos
             empresa.SetDataAlteracao(DateTime.UtcNow);
 
             await empresaRepositorio.EditarAsync(empresa, cancellationToken);
+
+            return empresa;
+        }
+
+        public async Task<Empresa> RecuperarPorSlugAsync(string slugEmpresa, CancellationToken cancellationToken)
+        {
+            var empresa = await empresaRepositorio.RecuperarAsync(x => x.Slug == slugEmpresa, cancellationToken);
+
+            if(empresa is null)
+            {
+                throw new ArgumentException("Empresa não encontrada com o slug informado!");
+            }
 
             return empresa;
         }

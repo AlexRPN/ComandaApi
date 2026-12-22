@@ -42,6 +42,7 @@ namespace Comanda.Dominio.Pedidos.Entidades
         public string? Observacao { get; private set; }
         public DateTime DataPedido { get; private set; }
         public DateTime? PrevisaoEntrega { get; private set; }
+        public OrigemPedidoEnum OrigemPedido { get; private set; }
 
         private Pedido(){ }
 
@@ -60,7 +61,13 @@ namespace Comanda.Dominio.Pedidos.Entidades
             SetObservacao(comando.Observacao);
             SetDataPedido(comando.DataPedido);
             SetPrevisaoEntrega(comando.PrevisaoEntrega);
+            SetOrigemPedido(comando.OrigemPedido);
 
+        }
+
+        public void SetOrigemPedido(OrigemPedidoEnum origemPedido)
+        {
+            OrigemPedido = origemPedido;
         }
 
         public void SetEmpresaId(int empresaId)

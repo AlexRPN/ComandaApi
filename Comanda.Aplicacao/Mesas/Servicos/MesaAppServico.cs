@@ -5,6 +5,7 @@ using Comanda.DataTransfer.Mesas.Request;
 using Comanda.DataTransfer.Mesas.Response;
 using Comanda.Dominio.Mesas.Comandos;
 using Comanda.Dominio.Mesas.Servicos.Interfaces;
+using Comanda.Dominio.Utils.AutenticacoesJwt.Servicos.Interfaces;
 using Mapster;
 using Microsoft.Extensions.Logging;
 
@@ -13,13 +14,16 @@ namespace Comanda.Aplicacao.Mesas.Servicos
     public class MesaAppServico : IMesaAppServico
     {
         private readonly IMesaServico mesaServico;
+        private readonly IUsuarioLogado usuarioLogado;
         private readonly ILogger<MesaAppServico> logger;
         private readonly IUnitOfWork unitOfWork;
-        public MesaAppServico(IMesaServico mesaServico, 
+        public MesaAppServico(IMesaServico mesaServico,
+                              IUsuarioLogado usuarioLogado,
                               ILogger<MesaAppServico> logger, 
                               IUnitOfWork unitOfWork)
         {
             this.mesaServico = mesaServico;
+            this.usuarioLogado = usuarioLogado;
             this.logger = logger;
             this.unitOfWork = unitOfWork;
         }
@@ -33,6 +37,7 @@ namespace Comanda.Aplicacao.Mesas.Servicos
 
                 MesaComando comando = request.Adapt<MesaComando>();
 
+                comando.EmpresaId = usuarioLogado.EmpresaId;
                 await mesaServico.InserirAsync(comando, cancellationToken);
 
                 logger.LogInformation("Mesa inserida com sucesso.");
@@ -62,6 +67,7 @@ namespace Comanda.Aplicacao.Mesas.Servicos
 
                 MesaEditarComando comando = request.Adapt<MesaEditarComando>();
 
+                comando.EmpresaId = usuarioLogado.EmpresaId;
                 var mesaEditada = await mesaServico.EditarAsync(comando, cancellationToken);
 
                 MesaResponse response = mesaEditada.Adapt<MesaResponse>();

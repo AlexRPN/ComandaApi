@@ -91,9 +91,10 @@ namespace Comanda.Dominio.Testes.PedidosItens.Servicos
                 var comandos = new List<PedidoItemComando> { comando };
                 var produto = CriarProduto(empresaId: 1, preco: 42.90m);
 
-                produtoServicoMock
-                    .RecuperarComVariacoesAsync(comando.ProdutoId, Arg.Any<CancellationToken>())
-                    .Returns(produto);
+                produtoServicoMock.RecuperarComVariacoesAsync(comando.ProdutoId, 
+                                                              comando.EmpresaId, 
+                                                              Arg.Any<CancellationToken>())
+                                  .Returns(produto);
 
                 pedidoItemRepositorioMock
                     .InserirAsync(Arg.Any<List<PedidoItem>>(), Arg.Any<CancellationToken>())
@@ -123,9 +124,10 @@ namespace Comanda.Dominio.Testes.PedidosItens.Servicos
                 var comando = CriarComando(empresaId: 1);
                 var produto = CriarProduto(empresaId: 2);
 
-                produtoServicoMock
-                    .RecuperarComVariacoesAsync(comando.ProdutoId, Arg.Any<CancellationToken>())
-                    .Returns(produto);
+                produtoServicoMock.RecuperarComVariacoesAsync(comando.ProdutoId, 
+                                                              comando.EmpresaId, 
+                                                              Arg.Any<CancellationToken>())
+                                  .Returns(produto);
 
                 Func<Task> act = () => sut.InserirAsync([comando], CancellationToken.None);
 
@@ -145,9 +147,10 @@ namespace Comanda.Dominio.Testes.PedidosItens.Servicos
                 var comando = CriarComando(empresaId: 1);
                 var produto = CriarProduto(empresaId: 1, status: status);
 
-                produtoServicoMock
-                    .RecuperarComVariacoesAsync(comando.ProdutoId, Arg.Any<CancellationToken>())
-                    .Returns(produto);
+                produtoServicoMock.RecuperarComVariacoesAsync(comando.ProdutoId, 
+                                                              comando.EmpresaId, 
+                                                              Arg.Any<CancellationToken>())
+                                  .Returns(produto);
 
                 Func<Task> act = () => sut.InserirAsync([comando], CancellationToken.None);
 
@@ -163,9 +166,10 @@ namespace Comanda.Dominio.Testes.PedidosItens.Servicos
                 var produto = CriarProduto(empresaId: 1,
                                            situacao: SituacaoProdutoEnum.Indisponivel);
 
-                produtoServicoMock
-                    .RecuperarComVariacoesAsync(comando.ProdutoId, Arg.Any<CancellationToken>())
-                    .Returns(produto);
+                produtoServicoMock.RecuperarComVariacoesAsync(comando.ProdutoId, 
+                                                              comando.EmpresaId, 
+                                                              Arg.Any<CancellationToken>())
+                                  .Returns(produto);
 
                 Func<Task> act = () => sut.InserirAsync([comando], CancellationToken.None);
 
@@ -180,9 +184,10 @@ namespace Comanda.Dominio.Testes.PedidosItens.Servicos
                 var comando = CriarComando(empresaId: 1, variacaoId: 99);
                 var produto = CriarProduto(empresaId: 1);
 
-                produtoServicoMock
-                    .RecuperarComVariacoesAsync(comando.ProdutoId, Arg.Any<CancellationToken>())
-                    .Returns(produto);
+                produtoServicoMock.RecuperarComVariacoesAsync(comando.ProdutoId, 
+                                                              comando.EmpresaId,
+                                                              Arg.Any<CancellationToken>())
+                                  .Returns(produto);
 
                 Func<Task> act = () => sut.InserirAsync([comando], CancellationToken.None);
 
@@ -199,9 +204,10 @@ namespace Comanda.Dominio.Testes.PedidosItens.Servicos
                 var comando = CriarComando(empresaId: 1, quantidade: quantidade);
                 var produto = CriarProduto(empresaId: 1);
 
-                produtoServicoMock
-                    .RecuperarComVariacoesAsync(comando.ProdutoId, Arg.Any<CancellationToken>())
-                    .Returns(produto);
+                produtoServicoMock.RecuperarComVariacoesAsync(comando.ProdutoId, 
+                                                              comando.EmpresaId,
+                                                              Arg.Any<CancellationToken>())
+                                  .Returns(produto);
 
                 Func<Task> act = () => sut.InserirAsync([comando], CancellationToken.None);
 
@@ -216,9 +222,10 @@ namespace Comanda.Dominio.Testes.PedidosItens.Servicos
                 var comando = CriarComando(empresaId: 0);
                 var produto = CriarProduto(empresaId: 2);
 
-                produtoServicoMock
-                    .RecuperarComVariacoesAsync(comando.ProdutoId, Arg.Any<CancellationToken>())
-                    .Returns(produto);
+                produtoServicoMock.RecuperarComVariacoesAsync(comando.ProdutoId, 
+                                                              comando.EmpresaId, 
+                                                              Arg.Any<CancellationToken>())
+                                  .Returns(produto);
 
                 pedidoItemRepositorioMock
                     .InserirAsync(Arg.Any<List<PedidoItem>>(), Arg.Any<CancellationToken>())

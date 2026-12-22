@@ -5,12 +5,6 @@ namespace Comanda.Dominio.Utils.Enumeradores
 {
     public enum SituacaoPedidoEnum
     {
-        [Description("Recebido")]
-        Recebido,
-
-        [Description("Confirmado")]
-        Confirmado,
-
         [Description("Preparando")]
         Preparando,
 

@@ -26,7 +26,7 @@ namespace Comanda.Dominio.Testes.Pedidos.Entidades
                     MesaId = 1,
                     UsuarioId = 1,
                     TipoPedido = TipoPedidoEnum.Mesa,
-                    Situacao = SituacaoPedidoEnum.Confirmado,
+                    Situacao = SituacaoPedidoEnum.Preparando,
                     ValorProduto = 15.50m,
                     ValorEntrega = 5.90m,
                     ValorTaxaServico = 7.50m,

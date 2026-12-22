@@ -44,7 +44,8 @@ namespace Comanda.Dominio.Testes.HorariosFuncionamentos.Servicos
                     RazaoSocial = "Empresa Teste LTDA",
                     Cnpj = "12345678000199",
                     Telefone = "62999887766",
-                    Email = "empresa@teste.com"
+                    Email = "empresa@teste.com",
+                    Slug = "empresa-teste"
                 }));
             sut = new HorarioFuncionamentoServico(horarioFuncionamentoRepositorioMock, empresaServicoMock, usuarioLogadoMock);
         }
@@ -83,7 +84,20 @@ namespace Comanda.Dominio.Testes.HorariosFuncionamentos.Servicos
             }
 
             [Fact]
-            public void Quando_EmpresaForNulo_Espero_ArgumentException()
+            public async Task Quando_NenhumHorarioForInformado_Espero_ArgumentException()
+            {
+                var comando = new List<HorarioFuncionamentoComando>();
+
+                Func<Task> act = () => sut.InserirAsync(comando, CancellationToken.None);
+
+                await act.Should().ThrowAsync<ArgumentException>()
+                    .WithMessage("Nenhum horário informado.");
+                await empresaServicoMock.DidNotReceive()
+                    .RecuperarAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());
+            }
+
+            [Fact]
+            public async Task Quando_EmpresaForNulo_Espero_ArgumentException()
             {
                 var comando = new List<HorarioFuncionamentoComando>
                 {
@@ -99,9 +113,9 @@ namespace Comanda.Dominio.Testes.HorariosFuncionamentos.Servicos
                 empresaServicoMock.RecuperarAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
                     .Returns((Empresa)null);
 
-                Func<Task> act = async () => await sut.InserirAsync(comando, CancellationToken.None);
+                Func<Task> act = () => sut.InserirAsync(comando, CancellationToken.None);
 
-                act.Should().ThrowAsync<ArgumentException>().WithMessage("Empresa não encontrada!");
+                await act.Should().ThrowAsync<ArgumentException>().WithMessage("Empresa não encontrada!");
             }
 
             [Fact]
@@ -133,7 +147,7 @@ namespace Comanda.Dominio.Testes.HorariosFuncionamentos.Servicos
             }
 
             [Fact]
-            public void Quando_HorarioDuplicadoForInserido_Espero_ArgumentException()
+            public async Task Quando_HorarioDuplicadoForInserido_Espero_ArgumentException()
             {
                 var comando = new List<HorarioFuncionamentoComando>
                 {
@@ -155,13 +169,13 @@ namespace Comanda.Dominio.Testes.HorariosFuncionamentos.Servicos
                     }
                 };
 
-                Func<Task> act = async () => await sut.InserirAsync(comando, CancellationToken.None);
+                Func<Task> act = () => sut.InserirAsync(comando, CancellationToken.None);
 
-                act.Should().ThrowAsync<ArgumentException>().WithMessage("Não é permitido inserir horários de funcionamento duplicados para o mesmo dia da semana!");
+                await act.Should().ThrowAsync<ArgumentException>().WithMessage("Não é permitido inserir horários de funcionamento duplicados para o mesmo dia da semana!");
             }
 
             [Fact]
-            public void Quando_HorarioExistenteForInserido_Espero_ArgumentException()
+            public async Task Quando_HorarioExistenteForInserido_Espero_ArgumentException()
             {
                 var comando = new List<HorarioFuncionamentoComando>
                 {
@@ -181,9 +195,9 @@ namespace Comanda.Dominio.Testes.HorariosFuncionamentos.Servicos
                                                                    Arg.Any<CancellationToken>())
                                                    .Returns(horarioExistente);
 
-                Func<Task> act = async () => await sut.InserirAsync(comando, CancellationToken.None);
+                Func<Task> act = () => sut.InserirAsync(comando, CancellationToken.None);
 
-                act.Should().ThrowAsync<ArgumentException>().WithMessage($"Já existe horário cadastrado para {horarioFuncionamentoComando.DiaSemana}.");
+                await act.Should().ThrowAsync<ArgumentException>().WithMessage($"Já existe horário cadastrado para {horarioFuncionamentoComando.DiaSemana}.");
             }
         }
 

@@ -27,7 +27,9 @@ namespace Comanda.Dominio.PedidosItens.Servicos
 
             foreach (var item in comando)
             {
-                var produtoValido = await produtoServico.RecuperarComVariacoesAsync(item.ProdutoId, cancellationToken);
+                var produtoValido = await produtoServico.RecuperarComVariacoesAsync(item.ProdutoId, 
+                                                                                    item.EmpresaId,
+                                                                                    cancellationToken);
 
                 if (item.EmpresaId > 0 && produtoValido.EmpresaId != item.EmpresaId)
                 {

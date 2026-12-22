@@ -57,7 +57,7 @@ namespace Comanda.Dominio.Testes.Pedidos.Servicos
                 .With(x => x.MesaId = 3)
                 .With(x => x.UsuarioId = 2)
                 .With(x => x.TipoPedido = TipoPedidoEnum.Mesa)
-                .With(x => x.Situacao = SituacaoPedidoEnum.Confirmado)
+                .With(x => x.Situacao = SituacaoPedidoEnum.Preparando)
                 .With(x => x.ValorProduto = 68.55m)
                 .With(x => x.ValorEntrega = 0)
                 .With(x => x.ValorTaxaServico = 10m)
@@ -99,6 +99,7 @@ namespace Comanda.Dominio.Testes.Pedidos.Servicos
                 Email = "empresa@teste.com",
                 Logo = "logo",
                 BannerPrincipal = "banner",
+                Slug = "empresa-teste",
                 Status = status,
                 DataCadastro = DateTime.Now,
                 DataAlteracao = DateTime.Now
@@ -156,6 +157,8 @@ namespace Comanda.Dominio.Testes.Pedidos.Servicos
                 DataCadastro = DateTime.Now,
                 DataAlteracao = DateTime.Now
             });
+            typeof(Produto).GetProperty(nameof(Produto.Id))!
+                .SetValue(produto, 1);
 
             var variacao = new ProdutoVariacao(new ProdutoVariacaoComando
             {
@@ -195,14 +198,23 @@ namespace Comanda.Dominio.Testes.Pedidos.Servicos
             var empresa = CriarEmpresa(comando.EmpresaId);
             cliente ??= CriarCliente(comando.EmpresaId);
 
-            empresaServico.ValidarAsync(comando.EmpresaId, Arg.Any<CancellationToken>())
-                .Returns(empresa);
-            clienteServico.RecuperarPorTelefoneAsync(comando.TelefoneCliente, Arg.Any<CancellationToken>())
-                .Returns(cliente);
-            usuarioServico.ValidarAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
-                .Returns(CriarUsuario(comando.EmpresaId));
-            produtoServico.RecuperarComVariacoesAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
-                .Returns(produto);
+            empresaServico.ValidarAsync(comando.EmpresaId, 
+                                        Arg.Any<CancellationToken>())
+                          .Returns(empresa);
+
+            clienteServico.RecuperarPorTelefoneAsync(comando.TelefoneCliente, 
+                                                     comando.EmpresaId, 
+                                                     Arg.Any<CancellationToken>())
+                          .Returns(cliente);
+
+            usuarioServico.ValidarAsync(Arg.Any<int>(), 
+                                        Arg.Any<CancellationToken>())
+                          .Returns(CriarUsuario(comando.EmpresaId));
+
+            produtoServico.RecuperarComVariacoesAsync(produto.Id, 
+                                                      comando.EmpresaId, 
+                                                      Arg.Any<CancellationToken>())
+                          .Returns(produto);
         }
 
         public class InserirAsyncMetodo : PedidosServicoTestes
@@ -261,8 +273,11 @@ namespace Comanda.Dominio.Testes.Pedidos.Servicos
                 var clienteInativo = CriarCliente(pedidoComando.EmpresaId, StatusEnum.Inativo);
 
                 empresaServico.ValidarAsync(pedidoComando.EmpresaId, Arg.Any<CancellationToken>()).Returns(empresa);
-                clienteServico.RecuperarPorTelefoneAsync(pedidoComando.TelefoneCliente, Arg.Any<CancellationToken>())
-                    .Returns(clienteInativo);
+
+                clienteServico.RecuperarPorTelefoneAsync(pedidoComando.TelefoneCliente, 
+                                                         pedidoComando.EmpresaId, 
+                                                         Arg.Any<CancellationToken>())
+                              .Returns(clienteInativo);
 
                 // Act
                 Func<Task> act = () => sut.InserirAsync(pedidoComando, CancellationToken.None);
@@ -282,9 +297,15 @@ namespace Comanda.Dominio.Testes.Pedidos.Servicos
 
                 var empresa = CriarEmpresa(pedidoComando.EmpresaId);
                 var cliente = CriarCliente(pedidoComando.EmpresaId);
-                empresaServico.ValidarAsync(pedidoComando.EmpresaId, Arg.Any<CancellationToken>()).Returns(empresa);
-                clienteServico.RecuperarPorTelefoneAsync(pedidoComando.TelefoneCliente, Arg.Any<CancellationToken>())
-                    .Returns(cliente);
+
+                empresaServico.ValidarAsync(pedidoComando.EmpresaId, 
+                                            Arg.Any<CancellationToken>())
+                              .Returns(empresa);
+
+                clienteServico.RecuperarPorTelefoneAsync(pedidoComando.TelefoneCliente, 
+                                                         pedidoComando.EmpresaId, 
+                                                         Arg.Any<CancellationToken>())
+                              .Returns(cliente);
 
                 // Act
                 Func<Task> act = () => sut.InserirAsync(pedidoComando, CancellationToken.None);
@@ -304,11 +325,19 @@ namespace Comanda.Dominio.Testes.Pedidos.Servicos
 
                 var empresa = CriarEmpresa(pedidoComando.EmpresaId);
                 var cliente = CriarCliente(pedidoComando.EmpresaId);
-                empresaServico.ValidarAsync(pedidoComando.EmpresaId, Arg.Any<CancellationToken>()).Returns(empresa);
-                clienteServico.RecuperarPorTelefoneAsync(pedidoComando.TelefoneCliente, Arg.Any<CancellationToken>())
-                    .Returns(cliente);
-                mesaServico.ValidarAsync(pedidoComando.MesaId.Value, Arg.Any<CancellationToken>())
-                    .Returns(Task.FromException<Mesa>(new ArgumentException("Mesa inválida!")));
+
+                empresaServico.ValidarAsync(pedidoComando.EmpresaId, 
+                                            Arg.Any<CancellationToken>())
+                              .Returns(empresa);
+                clienteServico.RecuperarPorTelefoneAsync(pedidoComando.TelefoneCliente, 
+                                                         pedidoComando.EmpresaId, 
+                                                         Arg.Any<CancellationToken>())
+                              .Returns(cliente);
+
+                mesaServico.ValidarAsync(pedidoComando.MesaId.Value, 
+                                         pedidoComando.EmpresaId, 
+                                         Arg.Any<CancellationToken>())
+                           .Returns(Task.FromException<Mesa>(new ArgumentException("Mesa inválida!")));
 
                 // Act
                 Func<Task> act = () => sut.InserirAsync(pedidoComando, CancellationToken.None);
@@ -329,13 +358,21 @@ namespace Comanda.Dominio.Testes.Pedidos.Servicos
 
                 var empresa = CriarEmpresa(pedidoComando.EmpresaId);
                 var cliente = CriarCliente(pedidoComando.EmpresaId);
-                empresaServico.ValidarAsync(pedidoComando.EmpresaId, Arg.Any<CancellationToken>()).Returns(empresa);
-                clienteServico.RecuperarPorTelefoneAsync(pedidoComando.TelefoneCliente, Arg.Any<CancellationToken>())
-                    .Returns(cliente);
+
+                empresaServico.ValidarAsync(pedidoComando.EmpresaId, 
+                                            Arg.Any<CancellationToken>())
+                              .Returns(empresa);
+
+                clienteServico.RecuperarPorTelefoneAsync(pedidoComando.TelefoneCliente, 
+                                                         pedidoComando.EmpresaId, 
+                                                         Arg.Any<CancellationToken>())
+                              .Returns(cliente);
+
                 usuarioLogadoMock.UsuarioId.Returns(pedidoComando.UsuarioId.Value);
-                usuarioServico.ValidarAsync(pedidoComando.UsuarioId.Value, Arg.Any<CancellationToken>())
-                    .Returns(Task.FromException<Usuario>(
-                        new ArgumentException("Usuário inválido para a empresa informada!")));
+
+                usuarioServico.ValidarAsync(pedidoComando.UsuarioId.Value, 
+                                            Arg.Any<CancellationToken>())
+                              .Returns(Task.FromException<Usuario>(new ArgumentException("Usuário inválido para a empresa informada!")));
 
                 // Act
                 Func<Task> act = () => sut.InserirAsync(pedidoComando, CancellationToken.None);
@@ -359,18 +396,18 @@ namespace Comanda.Dominio.Testes.Pedidos.Servicos
 
                 empresaServico.ValidarAsync(pedidoComando.EmpresaId, Arg.Any<CancellationToken>())
                     .Returns(empresa);
-                clienteServico.RecuperarPorTelefoneAsync(pedidoComando.TelefoneCliente, Arg.Any<CancellationToken>())
-                    .Returns(cliente);
+                clienteServico.RecuperarPorTelefoneAsync(pedidoComando.TelefoneCliente, 
+                                                         pedidoComando.EmpresaId, 
+                                                         Arg.Any<CancellationToken>())
+                              .Returns(cliente);
 
                 // Act
                 Func<Task> act = () => sut.InserirAsync(pedidoComando, CancellationToken.None);
 
                 // Assert
-                await act.Should().ThrowAsync<ArgumentException>()
-                    .WithMessage("O pedido deve conter ao menos um item.");
+                await act.Should().ThrowAsync<ArgumentException>().WithMessage("O pedido deve conter ao menos um item.");
 
-                await pedidoRepositorioMock.DidNotReceive()
-                    .InserirAsync(Arg.Any<Pedido>(), Arg.Any<CancellationToken>());
+                await pedidoRepositorioMock.DidNotReceive().InserirAsync(Arg.Any<Pedido>(), Arg.Any<CancellationToken>());
             }
 
             [Fact]
@@ -384,16 +421,21 @@ namespace Comanda.Dominio.Testes.Pedidos.Servicos
 
                 var empresa = CriarEmpresa(pedidoComando.EmpresaId);
                 var cliente = CriarCliente(pedidoComando.EmpresaId);
-                empresaServico.ValidarAsync(pedidoComando.EmpresaId, Arg.Any<CancellationToken>()).Returns(empresa);
-                clienteServico.RecuperarPorTelefoneAsync(pedidoComando.TelefoneCliente, Arg.Any<CancellationToken>())
-                    .Returns(cliente);
+
+                empresaServico.ValidarAsync(pedidoComando.EmpresaId, 
+                                            Arg.Any<CancellationToken>())
+                              .Returns(empresa);
+
+                clienteServico.RecuperarPorTelefoneAsync(pedidoComando.TelefoneCliente,
+                                                         pedidoComando.EmpresaId, 
+                                                         Arg.Any<CancellationToken>())
+                              .Returns(cliente);
 
                 // Act
                 Func<Task> act = () => sut.InserirAsync(pedidoComando, CancellationToken.None);
 
                 // Assert
-                await act.Should().ThrowAsync<ArgumentException>()
-                    .WithMessage("O pedido deve conter ao menos um item.");
+                await act.Should().ThrowAsync<ArgumentException>().WithMessage("O pedido deve conter ao menos um item.");
             }
 
             [Fact]
@@ -413,7 +455,7 @@ namespace Comanda.Dominio.Testes.Pedidos.Servicos
 
                 // Assert
                 await act.Should().ThrowAsync<ArgumentException>()
-                    .WithMessage("Produto inválido para a empresa informada!");
+                    .WithMessage("Produto inválido para a empresa informada.");
             }
 
             [Fact]
@@ -534,6 +576,8 @@ namespace Comanda.Dominio.Testes.Pedidos.Servicos
                     DataCadastro = DateTime.Now,
                     DataAlteracao = DateTime.Now
                 });
+                typeof(Adicional).GetProperty(nameof(Adicional.Id))!
+                    .SetValue(adicional, 19);
 
                 adicionalServico.RecuperarPorEmpresaAsync(19,
                                                           pedidoComando.EmpresaId,
@@ -545,7 +589,7 @@ namespace Comanda.Dominio.Testes.Pedidos.Servicos
 
                 // Assert
                 await act.Should().ThrowAsync<ArgumentException>()
-                    .WithMessage("Adicional inválido para o produto informado!");
+                    .WithMessage("O adicional 19 não pertence ao produto 1.");
             }
 
             [Fact]
@@ -560,15 +604,18 @@ namespace Comanda.Dominio.Testes.Pedidos.Servicos
                 var produto = CriarProduto(pedidoComando.EmpresaId);
                 ConfigurarCenarioValido(pedidoComando, produto);
 
-                mesaServico.ValidarAsync(pedidoComando.MesaId.Value, Arg.Any<CancellationToken>())
-                    .Returns(Task.FromResult<Mesa?>(null));
+                mesaServico.ValidarAsync(pedidoComando.MesaId.Value, 
+                                         pedidoComando.EmpresaId, 
+                                         Arg.Any<CancellationToken>())
+                           .Returns(Task.FromResult<Mesa?>(null));
 
                 pedidoComando.ValorProduto = 42.90m;
                 pedidoComando.ValorTotal = 52.90m;
 
                 var pedidoEsperado = new Pedido(pedidoComando);
-                pedidoRepositorioMock.InserirAsync(Arg.Any<Pedido>(), Arg.Any<CancellationToken>())
-                    .Returns(pedidoEsperado);
+                pedidoRepositorioMock.InserirAsync(Arg.Any<Pedido>(), 
+                                                   Arg.Any<CancellationToken>())
+                                     .Returns(pedidoEsperado);
 
                 // Act
                 var resultado = await sut.InserirAsync(pedidoComando, CancellationToken.None);
@@ -655,7 +702,7 @@ namespace Comanda.Dominio.Testes.Pedidos.Servicos
 
                 // Assert
                 await act.Should().ThrowAsync<ArgumentException>()
-                    .WithMessage("Não é possível gerar venda para o produto 1. Verifique o status e a situação do produto para prosseguir!");
+                    .WithMessage("Não é possível gerar venda para o produto 1.");
             }
 
             [Fact]
@@ -689,6 +736,8 @@ namespace Comanda.Dominio.Testes.Pedidos.Servicos
                     DataCadastro = DateTime.Now,
                     DataAlteracao = DateTime.Now
                 });
+                typeof(Adicional).GetProperty(nameof(Adicional.Id))!
+                    .SetValue(adicional, 19);
 
                 adicionalServico.RecuperarPorEmpresaAsync(19,
                                                           pedidoComando.EmpresaId,
@@ -700,7 +749,7 @@ namespace Comanda.Dominio.Testes.Pedidos.Servicos
 
                 // Assert
                 await act.Should().ThrowAsync<ArgumentException>()
-                    .WithMessage("Não é possível gerar venda para o adicional 19. Verifique o status do adicional informado para prosseguir!");
+                    .WithMessage("O adicional 19 não está ativo.");
             }
 
             [Theory]
@@ -751,6 +800,41 @@ namespace Comanda.Dominio.Testes.Pedidos.Servicos
             }
         }
 
+        public class RecuperarPedidoCompletoAsyncMetodo : PedidosServicoTestes
+        {
+            [Fact]
+            public async Task Quando_PedidoExistir_Espero_PedidoCompletoRecuperado()
+            {
+                // Arrange
+                const int pedidoId = 1;
+                const int empresaId = 1;
+                pedidoComando.ValorTotal = 1m;
+                var pedidoEsperado = new Pedido(pedidoComando);
+                pedidoRepositorioMock.RecuperarPedidoCompletoAsync(pedidoId, empresaId, Arg.Any<CancellationToken>())
+                    .Returns(pedidoEsperado);
+
+                // Act
+                var resultado = await sut.RecuperarPedidoCompletoAsync(pedidoId, empresaId, CancellationToken.None);
+
+                // Assert
+                resultado.Should().BeSameAs(pedidoEsperado);
+                await pedidoRepositorioMock.Received(1)
+                    .RecuperarPedidoCompletoAsync(pedidoId, empresaId, Arg.Any<CancellationToken>());
+            }
+
+            [Fact]
+            public async Task Quando_PedidoCompletoNaoExistir_Espero_ArgumentException()
+            {
+                pedidoRepositorioMock.RecuperarPedidoCompletoAsync(99, 1, Arg.Any<CancellationToken>())
+                    .Returns((Pedido?)null);
+
+                Func<Task> act = () => sut.RecuperarPedidoCompletoAsync(99, 1, CancellationToken.None);
+
+                await act.Should().ThrowAsync<ArgumentException>()
+                    .WithMessage("Pedido não encontrado.");
+            }
+        }
+
         public class RecuperarAsyncMetodo : PedidosServicoTestes
         {
             [Fact]
@@ -787,7 +871,7 @@ namespace Comanda.Dominio.Testes.Pedidos.Servicos
             {
                 // Arrange
                 pedidoRepositorioMock
-                    .RecuperarAsync(99, Arg.Any<CancellationToken>())
+                    .RecuperarAsync(Arg.Any<System.Linq.Expressions.Expression<Func<Pedido, bool>>>(), Arg.Any<CancellationToken>())
                     .Returns((Pedido?)null);
 
                 // Act
@@ -796,7 +880,7 @@ namespace Comanda.Dominio.Testes.Pedidos.Servicos
                 // Assert
                 await act.Should()
                     .ThrowAsync<ArgumentException>()
-                    .WithMessage("Pedido não encontrado para o ID informado!");
+                    .WithMessage("Pedido não encontrado!");
 
                 await pedidoRepositorioMock.Received(1)
                     .RecuperarAsync(Arg.Any<System.Linq.Expressions.Expression<Func<Pedido, bool>>>(), Arg.Any<CancellationToken>());

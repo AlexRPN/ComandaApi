@@ -7,6 +7,7 @@ namespace Comanda.Dominio.Pedidos.Comandos
 {
     public class PedidoComando
     {
+        public string? SlugEmpresa { get; set; }
         public int EmpresaId { get; set; }
         public int ClienteId { get; set; }
         public string TelefoneCliente { get; set; }
@@ -21,6 +22,7 @@ namespace Comanda.Dominio.Pedidos.Comandos
         public string? Observacao { get; set; }
         public DateTime DataPedido { get; set; }
         public DateTime? PrevisaoEntrega { get; set; }
+        public OrigemPedidoEnum OrigemPedido { get; set; }
         public List<PedidoItemComando> ItensPedido { get; set; } = [];
         public Cliente Cliente { get; set; }
     }

@@ -1,5 +1,4 @@
-﻿
-using Comanda.DataTransfer.Adicionais.Response;
+﻿using Comanda.DataTransfer.Adicionais.Response;
 using Comanda.DataTransfer.Clientes.Response;
 using Comanda.DataTransfer.EnderecoClientes.Response;
 using Comanda.DataTransfer.Pedidos.Request;
@@ -23,35 +22,54 @@ using Comanda.Dominio.Produtos.Entidades;
 using Comanda.Dominio.ProdutosVariacoes.Entidades;
 using Mapster;
 
-namespace Comanda.Aplicacao.Pedidos.Profiles
+public class PedidoProfile : IRegister
 {
-    public class PedidoProfile : IRegister
+    public void Register(TypeAdapterConfig config)
     {
-        public void Register(TypeAdapterConfig config)
-        {
-            config.NewConfig<PedidoRequest, PedidoComando>()
-                .Map(dest => dest.ItensPedido, src => src.ItensPedido);
-            config.NewConfig<PedidoItemRequest, PedidoItemComando>()
-                .Map(dest => dest.Adicionais, src => src.Adicionais);
-            config.NewConfig<PedidoItemAdicionalRequest, PedidoItemAdicionalComando>();
+        // Request -> Comando
+        config.NewConfig<PedidoRequest, PedidoComando>()
+            .Map(dest => dest.ItensPedido, src => src.ItensPedido);
 
-            config.NewConfig<Pedido, PedidoResponse>()
-                .Ignore(dest => dest.Cliente)
-                .Ignore(dest => dest.ItensPedido);
-            config.NewConfig<Cliente, ClienteResponse>()
-                .Map(dest => dest.Endereco, src => src.EnderecoCliente);
-            config.NewConfig<EnderecoCliente, EnderecoClienteResponse>();
-            config.NewConfig<PedidoItem, PedidoItemResponse>()
-                .Ignore(dest => dest.Produto)
-                .Ignore(dest => dest.ProdutoVariacao)
-                .Ignore(dest => dest.Adicionais);
-            config.NewConfig<PedidoItemAdicional, PedidoItemAdicionalResponse>()
-                .Ignore(dest => dest.Adicional);
-            config.NewConfig<Produto, ProdutoResponse>()
-                .Map(dest => dest.ProdutoVariacao, src => src.ProdutoVariacao)
-                .Map(dest => dest.ImagensProdutos, src => src.ImagemProduto);
-            config.NewConfig<ProdutoVariacao, ProdutoVariacaoResponse>();
-            config.NewConfig<Adicional, AdicionalResponse>();
-        }
+        config.NewConfig<PedidoItemRequest, PedidoItemComando>()
+            .Map(dest => dest.Adicionais, src => src.Adicionais);
+
+        config.NewConfig<PedidoItemAdicionalRequest, PedidoItemAdicionalComando>();
+
+
+        // Pedido -> Response
+        config.NewConfig<Pedido, PedidoResponse>()
+            .Map(dest => dest.Cliente, src => src.Cliente)
+            .Map(dest => dest.ItensPedido, src => src.PedidoItem);
+
+
+        // PedidoItem -> Response
+        config.NewConfig<PedidoItem, PedidoItemResponse>()
+            .Map(dest => dest.Produto, src => src.Produto)
+            .Map(dest => dest.Adicionais, src => src.Adicionais);
+
+
+        // Adicionais
+        config.NewConfig<PedidoItemAdicional, PedidoItemAdicionalResponse>()
+            .Map(dest => dest.Adicional, src => src.Adicional);
+
+
+        // Cliente
+        config.NewConfig<Cliente, ClienteResponse>()
+            .Map(dest => dest.Endereco, src => src.EnderecoCliente);
+
+
+        config.NewConfig<EnderecoCliente, EnderecoClienteResponse>();
+
+
+        // Produto
+        config.NewConfig<Produto, ProdutoResponse>()
+            .Map(dest => dest.ProdutoVariacao, src => src.ProdutoVariacao)
+            .Map(dest => dest.ImagensProdutos, src => src.ImagemProduto);
+
+
+        config.NewConfig<ProdutoVariacao, ProdutoVariacaoResponse>();
+
+
+        config.NewConfig<Adicional, AdicionalResponse>();
     }
 }

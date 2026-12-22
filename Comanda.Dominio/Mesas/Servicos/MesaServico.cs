@@ -13,21 +13,16 @@ namespace Comanda.Dominio.Mesas.Servicos
     {
         private readonly IMesaRepositorio mesaRepositorio;
         private readonly IEmpresaServico empresaServico;
-        private readonly IUsuarioLogado usuarioLogado;
         public MesaServico(IMesaRepositorio mesaRepositorio,
-                           IEmpresaServico empresaServico,
-                           IUsuarioLogado usuarioLogado)
+                           IEmpresaServico empresaServico)
         {
             this.mesaRepositorio = mesaRepositorio;
             this.empresaServico = empresaServico;
-            this.usuarioLogado = usuarioLogado;
         }
 
         public async Task<Mesa> InserirAsync(MesaComando comando, CancellationToken cancellationToken)
         {
-            var empresaId = usuarioLogado.EmpresaId;
-            comando.EmpresaId = empresaId;
-            await empresaServico.RecuperarAsync(empresaId, cancellationToken);
+            await empresaServico.RecuperarAsync(comando.EmpresaId, cancellationToken);
 
             comando.DataCadastro = DateTime.Now.Date;
             comando.DataAlteracao = DateTime.Now.Date;
@@ -35,7 +30,7 @@ namespace Comanda.Dominio.Mesas.Servicos
             comando.Status = StatusEnum.Ativo;
 
             var mesaExistente = await mesaRepositorio.RecuperarAsync(x => x.Numero == comando.Numero &&
-                                                                     x.EmpresaId == empresaId,
+                                                                     x.EmpresaId == comando.EmpresaId,
                                                                      cancellationToken);
 
             if (mesaExistente != null)
@@ -57,9 +52,8 @@ namespace Comanda.Dominio.Mesas.Servicos
 
         public async Task<Mesa> EditarAsync(MesaEditarComando comando, CancellationToken cancellationToken)
         {
-            var empresaId = usuarioLogado.EmpresaId;
             Mesa? mesa = await mesaRepositorio.RecuperarAsync(x => x.Id == comando.Id &&
-                                                                   x.EmpresaId == empresaId,
+                                                                   x.EmpresaId == comando.EmpresaId,
                                                                    cancellationToken);
 
             if(mesa is null)
@@ -81,12 +75,11 @@ namespace Comanda.Dominio.Mesas.Servicos
             return mesaEditada;
         }
 
-        public async Task<Mesa> ValidarAsync(int idMesa, CancellationToken cancellationToken)
+        public async Task<Mesa> ValidarAsync(int idMesa, int empresaId, CancellationToken cancellationToken)
         {
-            var empresaId = usuarioLogado.EmpresaId;
             var mesaValida = await mesaRepositorio.RecuperarAsync(x => x.Id == idMesa &&
-                                                                   x.EmpresaId == empresaId,
-                                                                  cancellationToken);
+                                                                       x.EmpresaId == empresaId,
+                                                                       cancellationToken);
 
             if(mesaValida is null || mesaValida.Situacao != SituacaoMesaEnum.Livre)
             {

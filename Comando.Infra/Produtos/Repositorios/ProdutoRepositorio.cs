@@ -23,7 +23,7 @@ namespace Comanda.Infra.Produtos.Repositorios
             return produto;
         }
 
-        public async Task<Produto?> RecuperarComVariacoesAsync(int idProduto, CancellationToken cancellationToken)
+        public async Task<Produto?> RecuperarComVariacoesAsync(int idProduto, int empresaId, CancellationToken cancellationToken)
         {
             return await appDbContext.Produtos
                 .Include(x => x.ProdutoVariacao)
@@ -31,7 +31,7 @@ namespace Comanda.Infra.Produtos.Repositorios
                 .Include(x => x.ProdutosGruposAdicionais)
                     .ThenInclude(x => x.GrupoAdicional)
                         .ThenInclude(x => x.Adicionais)
-                .FirstOrDefaultAsync(x => x.Id == idProduto, cancellationToken);
+                .FirstOrDefaultAsync(x => x.Id == idProduto && x.EmpresaId == empresaId, cancellationToken);
         }
 
         public Task<IQueryable<Produto>> FiltrarAsync(ProdutoListarFiltro filtro, CancellationToken cancellationToken)

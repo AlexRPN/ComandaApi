@@ -19,12 +19,9 @@ namespace Comanda.Dominio.Testes.Produtos.Servicos
         private readonly ProdutoServico sut;
         private readonly ProdutoComando produtoComando;
         private readonly IProdutoRepositorio produtoRepositorioMock;
-        private readonly IUsuarioLogado usuarioLogadoMock;
         public ProdutosServicoTestes()
         {
             produtoRepositorioMock = Substitute.For<IProdutoRepositorio>();
-            usuarioLogadoMock = Substitute.For<IUsuarioLogado>();
-            usuarioLogadoMock.EmpresaId.Returns(1);
             produtoComando = Builder<ProdutoComando>
                 .CreateNew()
                 .With(x => x.EmpresaId = 1)
@@ -36,7 +33,7 @@ namespace Comanda.Dominio.Testes.Produtos.Servicos
                 .With(x => x.SituacaoProduto = SituacaoProdutoEnum.Disponivel)
                 .With(x => x.DataCadastro = DateTime.Now.Date)
                 .Build();
-            sut = new ProdutoServico(produtoRepositorioMock, usuarioLogadoMock);
+            sut = new ProdutoServico(produtoRepositorioMock);
         }
 
         public class InserirAsyncMetodo : ProdutosServicoTestes
@@ -149,7 +146,9 @@ namespace Comanda.Dominio.Testes.Produtos.Servicos
                     .Returns(produtoEsperado);
 
                 // Act
-                var resultado = await sut.RecuperarAsync(produtoId, CancellationToken.None);
+                var resultado = await sut.RecuperarAsync(produtoId, 
+                                                         produtoComando.EmpresaId, 
+                                                         CancellationToken.None);
 
                 // Assert
                 resultado.Should().BeSameAs(produtoEsperado);
@@ -168,12 +167,13 @@ namespace Comanda.Dominio.Testes.Produtos.Servicos
                     .Returns((Produto?)null);
 
                 // Act
-                Func<Task> act = () => sut.RecuperarAsync(produtoId, CancellationToken.None);
+                Func<Task> act = () => sut.RecuperarAsync(produtoId, 
+                                                          produtoComando.EmpresaId, 
+                                                          CancellationToken.None);
 
                 // Assert
-                await act.Should()
-                    .ThrowAsync<ArgumentException>()
-                    .WithMessage("Produto não encontrado!");
+                await act.Should().ThrowAsync<ArgumentException>()
+                                  .WithMessage("Produto não encontrado!");
             }
         }
 
@@ -187,16 +187,19 @@ namespace Comanda.Dominio.Testes.Produtos.Servicos
                 var produtoEsperado = new Produto(produtoComando);
 
                 produtoRepositorioMock
-                    .RecuperarComVariacoesAsync(produtoId, Arg.Any<CancellationToken>())
+                    .RecuperarComVariacoesAsync(produtoId,produtoComando.EmpresaId, Arg.Any<CancellationToken>())
                     .Returns(produtoEsperado);
 
                 // Act
-                var resultado = await sut.RecuperarComVariacoesAsync(produtoId, CancellationToken.None);
+                var resultado = await sut.RecuperarComVariacoesAsync(produtoId, 
+                                                                     produtoComando.EmpresaId, 
+                                                                     CancellationToken.None);
 
                 // Assert
                 resultado.Should().BeSameAs(produtoEsperado);
-                await produtoRepositorioMock.Received(1)
-                    .RecuperarComVariacoesAsync(produtoId, Arg.Any<CancellationToken>());
+                await produtoRepositorioMock.Received(1).RecuperarComVariacoesAsync(produtoId,
+                                                                                    produtoComando.EmpresaId, 
+                                                                                    Arg.Any<CancellationToken>());
             }
 
             [Fact]
@@ -206,16 +209,18 @@ namespace Comanda.Dominio.Testes.Produtos.Servicos
                 const int produtoId = 99;
 
                 produtoRepositorioMock
-                    .RecuperarComVariacoesAsync(produtoId, Arg.Any<CancellationToken>())
+                    .RecuperarComVariacoesAsync(produtoId, 
+                                                produtoComando.EmpresaId, 
+                                                Arg.Any<CancellationToken>())
                     .Returns((Produto?)null);
 
                 // Act
-                Func<Task> act = () => sut.RecuperarComVariacoesAsync(produtoId, CancellationToken.None);
+                Func<Task> act = () => sut.RecuperarComVariacoesAsync(produtoId, 
+                                                                      produtoComando.EmpresaId,
+                                                                      CancellationToken.None);
 
                 // Assert
-                await act.Should()
-                    .ThrowAsync<ArgumentException>()
-                    .WithMessage("Produto não encontrado!");
+                await act.Should().ThrowAsync<ArgumentException>().WithMessage("Produto não encontrado!");
             }
         }
     }

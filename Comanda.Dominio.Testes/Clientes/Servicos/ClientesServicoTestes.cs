@@ -4,7 +4,6 @@ using Comanda.Dominio.Clientes.Entidades;
 using Comanda.Dominio.Clientes.Repositorios.Filtros;
 using Comanda.Dominio.Clientes.Repositorios.Interfaces;
 using Comanda.Dominio.Clientes.Servicos;
-using Comanda.Dominio.Utils.AutenticacoesJwt.Servicos.Interfaces;
 using Comanda.Dominio.Utils.Consultas;
 using Comanda.Dominio.Utils.Enumeradores;
 using Comanda.Dominio.Utils.Filtros.Enumeradores;
@@ -20,13 +19,10 @@ namespace Comanda.Dominio.Testes.Clientes.Servicos
         private readonly ClienteServico sut;
         private readonly ClienteComando clienteComando;
         private readonly IClienteRepositorio clienteRepositorioMock;
-        private readonly IUsuarioLogado usuarioLogadoMock;
 
         public ClientesServicoTestes()
         {
             clienteRepositorioMock = Substitute.For<IClienteRepositorio>();
-            usuarioLogadoMock = Substitute.For<IUsuarioLogado>();
-            usuarioLogadoMock.EmpresaId.Returns(1);
             clienteComando = Builder<ClienteComando>.CreateNew()
                 .With(c => c.Id = 1)
                 .With(c => c.EmpresaId = 1)
@@ -36,7 +32,7 @@ namespace Comanda.Dominio.Testes.Clientes.Servicos
                 .With(c => c.DataCadastro = DateTime.UtcNow)
                 .With(c => c.Status = StatusEnum.Ativo)
                 .Build();
-            sut = new ClienteServico(clienteRepositorioMock, usuarioLogadoMock);
+            sut = new ClienteServico(clienteRepositorioMock);
         }
 
         public class ValidarTelefoneDuplicadoAsyncMetodo : ClientesServicoTestes
@@ -52,7 +48,7 @@ namespace Comanda.Dominio.Testes.Clientes.Servicos
                     .Returns((Cliente?)null);
 
                 // Act
-                Func<Task> act = () => sut.ValidarTelefoneDuplicadoAsync(telefone, CancellationToken.None);
+                Func<Task> act = () => sut.ValidarTelefoneDuplicadoAsync(telefone, empresaId, CancellationToken.None);
 
                 // Assert
                 await act.Should().NotThrowAsync();
@@ -76,7 +72,7 @@ namespace Comanda.Dominio.Testes.Clientes.Servicos
                     .Returns(clienteExistente);
 
                 // Act
-                Func<Task> act = () => sut.ValidarTelefoneDuplicadoAsync(telefone, CancellationToken.None);
+                Func<Task> act = () => sut.ValidarTelefoneDuplicadoAsync(telefone, empresaId, CancellationToken.None);
 
                 // Assert
                 await act.Should().ThrowAsync<Exception>().WithMessage("Já existe um cliente cadastrado com esse telefone.");
@@ -138,7 +134,7 @@ namespace Comanda.Dominio.Testes.Clientes.Servicos
                     .Returns(clienteEsperado);
 
                 // Act
-                var resultado = await sut.RecuperarPorTelefoneAsync(telefone, CancellationToken.None);
+                var resultado = await sut.RecuperarPorTelefoneAsync(telefone, clienteComando.EmpresaId, CancellationToken.None);
 
                 // Assert
                 resultado.Should().BeSameAs(clienteEsperado);
@@ -152,14 +148,12 @@ namespace Comanda.Dominio.Testes.Clientes.Servicos
                 // Arrange
                 const string telefone = "62999999999";
                 const int empresaId = 99;
-                usuarioLogadoMock.EmpresaId.Returns(empresaId);
 
-                clienteRepositorioMock
-                    .RecuperarPorTelefoneAsync(telefone, empresaId, Arg.Any<CancellationToken>())
-                    .Returns((Cliente?)null);
+                clienteRepositorioMock.RecuperarPorTelefoneAsync(telefone, empresaId, Arg.Any<CancellationToken>())
+                                      .Returns((Cliente?)null);
 
                 // Act
-                Func<Task> act = () => sut.RecuperarPorTelefoneAsync(telefone, CancellationToken.None);
+                Func<Task> act = () => sut.RecuperarPorTelefoneAsync(telefone, empresaId, CancellationToken.None);
 
                 // Assert
                 await act.Should()
@@ -188,7 +182,7 @@ namespace Comanda.Dominio.Testes.Clientes.Servicos
                 clienteRepositorioMock.RecuperarAsync(Arg.Any<Expression<Func<Cliente, bool>>>(), Arg.Any<CancellationToken>())
                     .Returns(clienteExistente);
                 // Act
-                var resultado = await sut.RecuperarAsync(clienteExistente.Id, CancellationToken.None);
+                var resultado = await sut.RecuperarAsync(clienteExistente.Id, clienteComando.EmpresaId, CancellationToken.None);
                 // Assert
                 resultado.Should().NotBeNull();
                 resultado.Nome.Should().Be(clienteExistente.Nome);
@@ -202,7 +196,7 @@ namespace Comanda.Dominio.Testes.Clientes.Servicos
                 clienteRepositorioMock.RecuperarAsync(Arg.Any<Expression<Func<Cliente, bool>>>(), Arg.Any<CancellationToken>())
                     .Returns((Cliente?)null);
                 // Act
-                Func<Task> act = () => sut.RecuperarAsync(1, CancellationToken.None);
+                Func<Task> act = () => sut.RecuperarAsync(clienteComando.Id, clienteComando.EmpresaId, CancellationToken.None);
                 // Assert
                 await act.Should()
                     .ThrowAsync<Exception>()
@@ -368,7 +362,10 @@ namespace Comanda.Dominio.Testes.Clientes.Servicos
                     .Returns(clienteEsperado);
 
                 // Act
-                var resultado = await sut.AlterarStatusAsync(idCliente, novoStatus, CancellationToken.None);
+                var resultado = await sut.AlterarStatusAsync(idCliente, 
+                                                             novoStatus, 
+                                                             clienteEsperado.EmpresaId, 
+                                                             CancellationToken.None);
 
                 // Assert
                 clienteEsperado.Status.Should().Be(novoStatus);
@@ -385,7 +382,10 @@ namespace Comanda.Dominio.Testes.Clientes.Servicos
                 clienteRepositorioMock.RecuperarAsync(Arg.Any<Expression<Func<Cliente, bool>>>(), Arg.Any<CancellationToken>())
                     .Returns((Cliente?)null);
                 // Act
-                Func<Task> act = () => sut.AlterarStatusAsync(1, novoStatus, CancellationToken.None);
+                Func<Task> act = () => sut.AlterarStatusAsync(clienteComando.Id, 
+                                                              novoStatus, 
+                                                              clienteComando.EmpresaId, 
+                                                              CancellationToken.None);
                 // Assert
                 await act.Should()
                     .ThrowAsync<Exception>()

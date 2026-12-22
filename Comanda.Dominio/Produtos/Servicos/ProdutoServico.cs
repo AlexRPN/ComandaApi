@@ -13,20 +13,17 @@ namespace Comanda.Dominio.Produtos.Servicos
     public class ProdutoServico : IProdutoServico
     {
         private readonly IProdutoRepositorio produtoRepositorio;
-        private readonly IUsuarioLogado usuarioLogado;
-        public ProdutoServico(IProdutoRepositorio produtoRepositorio, IUsuarioLogado usuarioLogado)
+        public ProdutoServico(IProdutoRepositorio produtoRepositorio)
         {
             this.produtoRepositorio = produtoRepositorio;
-            this.usuarioLogado = usuarioLogado;
         }
 
         public async Task<Produto> InserirAsync(ProdutoComando comando, CancellationToken cancellationToken)
         {
-            var empresaId = usuarioLogado.EmpresaId;
-            comando.EmpresaId = empresaId;
-            bool produtoExistente = await produtoRepositorio.ValidarAsync(x => x.EmpresaId == empresaId &&
-                                                                          x.CategoriaId == comando.CategoriaId &&
-                                                                          x.Nome == comando.Nome, cancellationToken);
+            bool produtoExistente = await produtoRepositorio.ValidarAsync(x => x.EmpresaId == comando.EmpresaId &&
+                                                                               x.CategoriaId == comando.CategoriaId &&
+                                                                               x.Nome == comando.Nome, 
+                                                                               cancellationToken);
 
             if (produtoExistente)
             {
@@ -51,7 +48,6 @@ namespace Comanda.Dominio.Produtos.Servicos
 
         public async Task<IQueryable<Produto>> FiltrarAsync(ProdutoListarFiltro filtro, CancellationToken cancellationToken)
         {
-            filtro.EmpresaId = usuarioLogado.EmpresaId;
             return await produtoRepositorio.FiltrarAsync(filtro, cancellationToken);
         }
 
@@ -60,11 +56,9 @@ namespace Comanda.Dominio.Produtos.Servicos
             return await produtoRepositorio.ListarPaginadoAsync(query, qt, pg, cpOrd, tpOrd, cancellationToken);
         }
 
-        public async Task<Produto> RecuperarAsync(int idProduto, CancellationToken cancellationToken)
+        public async Task<Produto> RecuperarAsync(int idProduto, int empresaId, CancellationToken cancellationToken)
         {
-            var empresaId = usuarioLogado.EmpresaId;
-            var produto = await produtoRepositorio.RecuperarAsync(
-                x => x.Id == idProduto && x.EmpresaId == empresaId, cancellationToken);
+            var produto = await produtoRepositorio.RecuperarAsync(x => x.Id == idProduto && x.EmpresaId == empresaId, cancellationToken);
 
             if(produto is null)
             {
@@ -74,10 +68,9 @@ namespace Comanda.Dominio.Produtos.Servicos
             return produto;
         }
 
-        public async Task<Produto> RecuperarComVariacoesAsync(int idProduto, CancellationToken cancellationToken)
+        public async Task<Produto> RecuperarComVariacoesAsync(int idProduto, int empresaId, CancellationToken cancellationToken)
         {
-            var empresaId = usuarioLogado.EmpresaId;
-            var produto = await produtoRepositorio.RecuperarComVariacoesAsync(idProduto, cancellationToken);
+            var produto = await produtoRepositorio.RecuperarComVariacoesAsync(idProduto, empresaId, cancellationToken);
 
             if (produto is null || produto.EmpresaId != empresaId)
             {
