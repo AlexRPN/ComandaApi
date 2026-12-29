@@ -14,6 +14,7 @@ using Comanda.Dominio.Clientes.Entidades;
 using Comanda.Dominio.EnderecoClientes.Entidades;
 using Comanda.Dominio.Pedidos.Comandos;
 using Comanda.Dominio.Pedidos.Entidades;
+using Comanda.Dominio.Pedidos.Repositorios.Filtros;
 using Comanda.Dominio.PedidosItens.Comandos;
 using Comanda.Dominio.PedidosItens.Entidades;
 using Comanda.Dominio.PedidosItensAdicionais.Comandos;
@@ -38,6 +39,10 @@ public class PedidoProfile : IRegister
 
         // Pedido -> Response
         config.NewConfig<Pedido, PedidoResponse>()
+            .Map(dest => dest.Cliente, src => src.Cliente)
+            .Map(dest => dest.ItensPedido, src => src.PedidoItem);
+
+        config.NewConfig<Pedido, PedidoListarResponse>()
             .Map(dest => dest.Cliente, src => src.Cliente)
             .Map(dest => dest.ItensPedido, src => src.PedidoItem);
 
@@ -71,5 +76,7 @@ public class PedidoProfile : IRegister
 
 
         config.NewConfig<Adicional, AdicionalResponse>();
+
+        config.NewConfig<PedidoListarRequest, PedidoListarFiltro>();
     }
 }

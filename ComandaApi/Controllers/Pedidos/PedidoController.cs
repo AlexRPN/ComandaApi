@@ -53,5 +53,21 @@ namespace ComandaApi.Controllers.Pedidos
             var response = await pedidoAppServico.InserirAsync(request, cancellationToken);
             return Ok(response);
         }
+
+        /// <summary>
+        /// Lista todos os pedidos
+        /// </summary>
+        /// <param name="request"></param>
+        /// <param name="cancellationToken"></param>
+        /// <returns></returns>
+        [HttpGet]
+        [Authorize]
+        [Route("listar")]
+        public async Task<IActionResult> ListarPaginadoAsync([FromQuery] PedidoListarRequest request,
+                                                                        CancellationToken cancellationToken)
+        {
+            var produtos = await pedidoAppServico.ListarPaginadoAsync(request, cancellationToken);
+            return Ok(produtos);
+        }
     }
 }

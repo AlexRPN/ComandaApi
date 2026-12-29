@@ -6,6 +6,7 @@ using Comanda.Dominio.Empresas.Servicos.Interfaces;
 using Comanda.Dominio.Mesas.Servicos.Interfaces;
 using Comanda.Dominio.Pedidos.Comandos;
 using Comanda.Dominio.Pedidos.Entidades;
+using Comanda.Dominio.Pedidos.Repositorios.Filtros;
 using Comanda.Dominio.Pedidos.Repositorios.Interfaces;
 using Comanda.Dominio.Pedidos.Servicos.Interfaces;
 using Comanda.Dominio.PedidosItens.Comandos;
@@ -13,7 +14,9 @@ using Comanda.Dominio.Produtos.Entidades;
 using Comanda.Dominio.Produtos.Servicos.Interfaces;
 using Comanda.Dominio.Usuarios.Servicos.Interfaces;
 using Comanda.Dominio.Utils.AutenticacoesJwt.Servicos.Interfaces;
+using Comanda.Dominio.Utils.Consultas;
 using Comanda.Dominio.Utils.Enumeradores;
+using Comanda.Dominio.Utils.Filtros.Enumeradores;
 
 namespace Comanda.Dominio.Pedidos.Servicos
 {
@@ -87,6 +90,36 @@ namespace Comanda.Dominio.Pedidos.Servicos
             }
 
             return pedido;
+        }
+
+        public async Task<Pedido> RecuperarAsync(int idPedido, CancellationToken cancellationToken)
+        {
+            var empresaId = usuarioLogado.EmpresaId;
+            var pedido = await pedidoRepositorio.RecuperarAsync(x => x.Id == idPedido &&
+                                                                     x.EmpresaId == empresaId,
+                                                                     cancellationToken);
+
+            if (pedido is null)
+            {
+                throw new ArgumentException("Pedido não encontrado!");
+            }
+
+            return pedido;
+        }
+
+        public async Task<IQueryable<Pedido>> FiltrarAsync(PedidoListarFiltro filtro, CancellationToken cancellationToken)
+        {
+            return await pedidoRepositorio.FiltrarAsync(filtro, cancellationToken);
+        }
+
+        public async Task<PaginacaoConsulta<Pedido>> ListarPaginadoAsync(IQueryable<Pedido> query, 
+                                                                         int qt, 
+                                                                         int pg, 
+                                                                         string cpOrd, 
+                                                                         TipoOrdenacaoEnum tpOrd, 
+                                                                         CancellationToken cancellationToken)
+        {
+            return await pedidoRepositorio.ListarPaginadoAsync(query, qt, pg, cpOrd, tpOrd, cancellationToken);
         }
 
         private static void ValidarCliente( Cliente cliente)
@@ -210,21 +243,6 @@ namespace Comanda.Dominio.Pedidos.Servicos
 
                 item.ValorTotal += valorTotalAdicional;
             }
-        }
-
-        public async Task<Pedido> RecuperarAsync(int idPedido, CancellationToken cancellationToken)
-        {
-            var empresaId = usuarioLogado.EmpresaId;
-            var pedido = await pedidoRepositorio.RecuperarAsync(x => x.Id == idPedido && 
-                                                                     x.EmpresaId == empresaId, 
-                                                                     cancellationToken);
-
-            if(pedido is null)
-            {
-                throw new ArgumentException("Pedido não encontrado!");
-            }
-
-            return pedido;
         }
     }
 }
