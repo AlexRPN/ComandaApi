@@ -12,6 +12,7 @@ using Comanda.Dominio.Mesas.Entidades;
 using Comanda.Dominio.Mesas.Servicos.Interfaces;
 using Comanda.Dominio.Pedidos.Comandos;
 using Comanda.Dominio.Pedidos.Entidades;
+using Comanda.Dominio.Pedidos.Repositorios.Filtros;
 using Comanda.Dominio.Pedidos.Repositorios.Interfaces;
 using Comanda.Dominio.Pedidos.Servicos;
 using Comanda.Dominio.PedidosItens.Comandos;
@@ -27,7 +28,9 @@ using Comanda.Dominio.Usuarios.Comandos;
 using Comanda.Dominio.Usuarios.Entidades;
 using Comanda.Dominio.Usuarios.Servicos.Interfaces;
 using Comanda.Dominio.Utils.AutenticacoesJwt.Servicos.Interfaces;
+using Comanda.Dominio.Utils.Consultas;
 using Comanda.Dominio.Utils.Enumeradores;
+using Comanda.Dominio.Utils.Filtros.Enumeradores;
 using FizzWare.NBuilder;
 using FluentAssertions;
 using NSubstitute;
@@ -884,6 +887,76 @@ namespace Comanda.Dominio.Testes.Pedidos.Servicos
 
                 await pedidoRepositorioMock.Received(1)
                     .RecuperarAsync(Arg.Any<System.Linq.Expressions.Expression<Func<Pedido, bool>>>(), Arg.Any<CancellationToken>());
+            }
+        }
+
+        public class FiltrarAsyncMetodo : PedidosServicoTestes
+        {
+            [Fact]
+            public async Task Quando_FiltrarAsync_Espero_RetornarConsultaDoRepositorio()
+            {
+                // Arrange
+                var filtro = new PedidoListarFiltro
+                {
+                    Id = 1,
+                    EmpresaId = 1
+                };
+                IQueryable<Pedido> consultaEsperada = new List<Pedido>().AsQueryable();
+                pedidoRepositorioMock.FiltrarAsync(filtro, CancellationToken.None)
+                    .Returns(Task.FromResult(consultaEsperada));
+
+                // Act
+                var resultado = await sut.FiltrarAsync(filtro, CancellationToken.None);
+
+                // Assert
+                resultado.Should().BeSameAs(consultaEsperada);
+                await pedidoRepositorioMock.Received(1)
+                    .FiltrarAsync(filtro, CancellationToken.None);
+            }
+        }
+
+        public class ListarPaginadoAsyncMetodo : PedidosServicoTestes
+        {
+            [Fact]
+            public async Task Quando_ListarPaginadoAsync_Espero_RetornarPaginacaoDoRepositorio()
+            {
+                // Arrange
+                IQueryable<Pedido> consulta = new List<Pedido>().AsQueryable();
+                var paginacaoEsperada = new PaginacaoConsulta<Pedido>
+                {
+                    Total = 0,
+                    Registros = consulta.ToList()
+                };
+                const int quantidade = 10;
+                const int pagina = 2;
+                const string campoOrdenacao = "DataPedido";
+                const TipoOrdenacaoEnum tipoOrdenacao = TipoOrdenacaoEnum.Desc;
+
+                pedidoRepositorioMock.ListarPaginadoAsync(consulta,
+                                                          quantidade,
+                                                          pagina,
+                                                          campoOrdenacao,
+                                                          tipoOrdenacao,
+                                                          CancellationToken.None)
+                    .Returns(Task.FromResult(paginacaoEsperada));
+
+                // Act
+                var resultado = await sut.ListarPaginadoAsync(consulta,
+                                                              quantidade,
+                                                              pagina,
+                                                              campoOrdenacao,
+                                                              tipoOrdenacao,
+                                                              CancellationToken.None);
+
+                // Assert
+                resultado.Should().BeSameAs(paginacaoEsperada);
+                await pedidoRepositorioMock.Received(1)
+                    .ListarPaginadoAsync(consulta,
+                                         quantidade,
+                                         pagina,
+                                         campoOrdenacao,
+                                         tipoOrdenacao,
+                                         CancellationToken.None);
             }
         }
     }

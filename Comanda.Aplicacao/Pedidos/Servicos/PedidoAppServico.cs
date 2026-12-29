@@ -4,20 +4,18 @@ using Comanda.Aplicacao.Transacoes.Interfaces;
 using Comanda.DataTransfer.Clientes.Response;
 using Comanda.DataTransfer.Pedidos.Request;
 using Comanda.DataTransfer.Pedidos.Response;
-using Comanda.Dominio.Adicionais.Servicos.Interfaces;
-using Comanda.Dominio.Clientes.Servicos.Interfaces;
 using Comanda.Dominio.Empresas.Servicos.Interfaces;
 using Comanda.Dominio.Pedidos.Comandos;
 using Comanda.Dominio.Pedidos.Entidades;
+using Comanda.Dominio.Pedidos.Repositorios.Filtros;
 using Comanda.Dominio.Pedidos.Servicos.Interfaces;
 using Comanda.Dominio.PedidosItens.Comandos;
 using Comanda.Dominio.PedidosItens.Entidades;
 using Comanda.Dominio.PedidosItens.Servicos.Interfaces;
 using Comanda.Dominio.PedidosItensAdicionais.Comandos;
 using Comanda.Dominio.PedidosItensAdicionais.Servicos.Interfaces;
-using Comanda.Dominio.Produtos.Servicos.Interfaces;
-using Comanda.Dominio.ProdutosGruposAdicionais.Servicos.Interfaces;
 using Comanda.Dominio.Utils.AutenticacoesJwt.Servicos.Interfaces;
+using Comanda.Dominio.Utils.Consultas;
 using Comanda.Dominio.Utils.Enumeradores;
 using Mapster;
 using Microsoft.Extensions.Logging;
@@ -29,10 +27,6 @@ namespace Comanda.Aplicacao.Pedidos.Servicos
         private readonly IPedidoServico pedidoServico;
         private readonly IPedidoItemServico pedidoItemServico;
         private readonly IPedidoItemAdicionalServico pedidoItemAdicionalServico;
-        private readonly IProdutoGrupoAdicionalServico produtoGrupoAdicionalServico;
-        private readonly IClienteServico clienteServico;
-        private readonly IProdutoServico produtoServico;
-        private readonly IAdicionalServico adicionalServico;
         private readonly IUsuarioLogado usuarioLogado;
         private readonly IEmpresaServico empresaServico;
         private readonly ILogger<PedidoAppServico> logger;
@@ -40,10 +34,6 @@ namespace Comanda.Aplicacao.Pedidos.Servicos
         public PedidoAppServico(IPedidoServico pedidoServico,
                                 IPedidoItemServico pedidoItemServico,
                                 IPedidoItemAdicionalServico pedidoItemAdicionalServico,
-                                IProdutoGrupoAdicionalServico produtoGrupoAdicionalServico,
-                                IClienteServico clienteServico,
-                                IProdutoServico produtoServico,
-                                IAdicionalServico adicionalServico,
                                 IUsuarioLogado usuarioLogado,
                                 IEmpresaServico empresaServico,
                                 ILogger<PedidoAppServico> logger,
@@ -52,10 +42,6 @@ namespace Comanda.Aplicacao.Pedidos.Servicos
             this.pedidoServico = pedidoServico;
             this.pedidoItemServico = pedidoItemServico;
             this.pedidoItemAdicionalServico = pedidoItemAdicionalServico;
-            this.produtoGrupoAdicionalServico = produtoGrupoAdicionalServico;
-            this.clienteServico = clienteServico;
-            this.produtoServico = produtoServico;
-            this.adicionalServico = adicionalServico;
             this.usuarioLogado = usuarioLogado;
             this.empresaServico = empresaServico;
             this.logger = logger;
@@ -110,8 +96,6 @@ namespace Comanda.Aplicacao.Pedidos.Servicos
                 var response = pedidoCompleto.Adapt<PedidoResponse>();
                 response.Cliente = pedidoCompleto.Cliente.Adapt<ClienteResponse>();
 
-                
-
                 response.Mensagem = $"Pedido #{pedido.Id} criado com sucesso.";
 
                 logger.LogInformation("Pedido {PedidoId} criado com sucesso.", pedido.Id);
@@ -125,6 +109,26 @@ namespace Comanda.Aplicacao.Pedidos.Servicos
                 logger.LogError(ex, "Erro durante a criação do pedido.");
                 throw;
             }
+        }
+
+        public async Task<PaginacaoConsulta<PedidoListarResponse>> ListarPaginadoAsync(PedidoListarRequest request, 
+                                                                                 CancellationToken cancellationToken)
+        {
+            PedidoListarFiltro filtro = request.Adapt<PedidoListarFiltro>();
+
+            filtro.EmpresaId = usuarioLogado.EmpresaId;
+            IQueryable<Pedido> query = await pedidoServico.FiltrarAsync(filtro, cancellationToken);
+
+            PaginacaoConsulta<Pedido> pedidos = await pedidoServico.ListarPaginadoAsync(query,
+                                                                                        request.Qt,
+                                                                                        request.Pg,
+                                                                                        request.CpOrd,
+                                                                                        request.TpOrd,
+                                                                                        cancellationToken);
+
+            PaginacaoConsulta<PedidoListarResponse> response = pedidos.Adapt<PaginacaoConsulta<PedidoListarResponse>>();
+
+            return response;
         }
 
         private async Task DefinirContextoPedidoAsync(PedidoComando comando, CancellationToken cancellationToken)
