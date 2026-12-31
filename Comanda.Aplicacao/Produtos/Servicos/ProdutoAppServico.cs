@@ -98,7 +98,8 @@ namespace Comanda.Aplicacao.Produtos.Servicos
 
                     foreach (int grupoAdicionalId in request.GruposAdicionaisIds)
                     {
-                        var grupo = await grupoAdicionalServico.RecuperarAsync(grupoAdicionalId, cancellationToken);
+                        var empresaId = usuarioLogado.EmpresaId;
+                        var grupo = await grupoAdicionalServico.RecuperarAsync(grupoAdicionalId, empresaId, cancellationToken);
 
                         List<ProdutoGrupoAdicionalComando> comando = new()
                         {

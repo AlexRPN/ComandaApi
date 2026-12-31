@@ -29,5 +29,21 @@ namespace ComandaApi.Controllers.GruposAdicionais
             var response = await grupoAdicionalAppServico.InserirAsync(requests, cancellationToken);
             return Ok(response);
         }
+
+        /// <summary>
+        /// Lista os Grupos Adicionais
+        /// </summary>
+        /// <param name="request"></param>
+        /// <param name="cancellationToken"></param>
+        /// <returns></returns>
+        [HttpGet]
+        [Authorize]
+        [Route("listar")]
+        public async Task<IActionResult> ListarPaginadoAsync([FromQuery] GrupoAdicionalListarRequest request,
+                                                                         CancellationToken cancellationToken)
+        {
+            var produtos = await grupoAdicionalAppServico.ListarPaginadoAsync(request, cancellationToken);
+            return Ok(produtos);
+        }
     }
 }

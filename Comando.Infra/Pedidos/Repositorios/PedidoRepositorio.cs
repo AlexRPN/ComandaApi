@@ -1,5 +1,4 @@
 ﻿
-using Comanda.Dominio.Empresas.Entidades;
 using Comanda.Dominio.Pedidos.Entidades;
 using Comanda.Dominio.Pedidos.Repositorios.Filtros;
 using Comanda.Dominio.Pedidos.Repositorios.Interfaces;

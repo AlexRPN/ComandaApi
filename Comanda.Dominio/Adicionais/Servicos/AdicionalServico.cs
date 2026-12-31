@@ -1,8 +1,11 @@
 ﻿using Comanda.Dominio.Adicionais.Comandos;
 using Comanda.Dominio.Adicionais.Entidades;
+using Comanda.Dominio.Adicionais.Repositorios.Filtros;
 using Comanda.Dominio.Adicionais.Repositorios.Interfaces;
 using Comanda.Dominio.Adicionais.Servicos.Interfaces;
+using Comanda.Dominio.Utils.Consultas;
 using Comanda.Dominio.Utils.Enumeradores;
+using Comanda.Dominio.Utils.Filtros.Enumeradores;
 
 namespace Comanda.Dominio.Adicionais.Servicos
 {
@@ -32,6 +35,21 @@ namespace Comanda.Dominio.Adicionais.Servicos
             }
 
             return adicionalRepositorio.InserirAsync(adicionais, cancellationToken);
+        }
+
+        public Task<IQueryable<Adicional>> FiltrarAsync(AdicionalListarFiltro filtro, CancellationToken cancellationToken)
+        {
+            return adicionalRepositorio.FiltrarAsync(filtro, cancellationToken);
+        }
+
+        public async Task<PaginacaoConsulta<Adicional>> ListarPaginadoAsync(IQueryable<Adicional> query,
+                                                                            int qt, 
+                                                                            int pg, 
+                                                                            string cpOrd, 
+                                                                            TipoOrdenacaoEnum tpOrd, 
+                                                                            CancellationToken cancellationToken)
+        {
+            return await adicionalRepositorio.ListarPaginadoAsync(query, qt, pg, cpOrd, tpOrd, cancellationToken);
         }
 
         public async Task<Adicional> RecuperarAsync(int id, CancellationToken cancellationToken)

@@ -1,4 +1,6 @@
-﻿using Comanda.Aplicacao.Categorias.Servicos;
+﻿using Comanda.Aplicacao.Adicionais.Servicos;
+using Comanda.Aplicacao.Adicionais.Servicos.Interfaces;
+using Comanda.Aplicacao.Categorias.Servicos;
 using Comanda.Aplicacao.Categorias.Servicos.Interfaces;
 using Comanda.Aplicacao.Clientes.Servicos;
 using Comanda.Aplicacao.Clientes.Servicos.Interfaces;
@@ -194,6 +196,7 @@ namespace Comanda.Ioc.InjecoesDependenciaConfig
             services.AddScoped<IPedidoAppServico, PedidoAppServico>();
             services.AddScoped<IRegiaoEntregaAppServico, RegiaoEntregaAppServico>();
             services.AddScoped<IViaCepAppServico, ViaCepAppServico>();
+            services.AddScoped<IAdicionalAppServico, AdicionalAppServico>();
 
             return services;
         }

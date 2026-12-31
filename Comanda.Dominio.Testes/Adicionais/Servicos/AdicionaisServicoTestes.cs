@@ -1,10 +1,13 @@
 ﻿using Comanda.Dominio.Adicionais.Comandos;
 using Comanda.Dominio.Adicionais.Entidades;
+using Comanda.Dominio.Adicionais.Repositorios.Filtros;
 using Comanda.Dominio.Adicionais.Repositorios.Interfaces;
 using Comanda.Dominio.Adicionais.Servicos;
 using Comanda.Dominio.GrupoAdicionais.Comandos;
 using Comanda.Dominio.GrupoAdicionais.Entidades;
+using Comanda.Dominio.Utils.Consultas;
 using Comanda.Dominio.Utils.Enumeradores;
+using Comanda.Dominio.Utils.Filtros.Enumeradores;
 using FizzWare.NBuilder;
 using FluentAssertions;
 using NSubstitute;
@@ -219,6 +222,77 @@ namespace Comanda.Dominio.Testes.Adicionais.Servicos
                 await act.Should()
                     .ThrowAsync<ArgumentException>()
                     .WithMessage("Adicional inválido para a empresa informada!");
+            }
+        }
+
+        public class FiltrarAsyncMetodo : AdicionaisServicoTestes
+        {
+            [Fact]
+            public async Task Quando_FiltrarAsync_Espero_RetornarConsultaDoRepositorio()
+            {
+                // Arrange
+                var filtro = new AdicionalListarFiltro
+                {
+                    Id = 1,
+                    Nome = "Adicional teste",
+                    Status = StatusEnum.Ativo
+                };
+                IQueryable<Adicional> consultaEsperada = new List<Adicional>().AsQueryable();
+                adicionalRepositorioMock.FiltrarAsync(filtro, CancellationToken.None)
+                    .Returns(Task.FromResult(consultaEsperada));
+
+                // Act
+                var resultado = await sut.FiltrarAsync(filtro, CancellationToken.None);
+
+                // Assert
+                resultado.Should().BeSameAs(consultaEsperada);
+                await adicionalRepositorioMock.Received(1)
+                    .FiltrarAsync(filtro, CancellationToken.None);
+            }
+        }
+
+        public class ListarPaginadoAsyncMetodo : AdicionaisServicoTestes
+        {
+            [Fact]
+            public async Task Quando_ListarPaginadoAsync_Espero_RetornarPaginacaoDoRepositorio()
+            {
+                // Arrange
+                IQueryable<Adicional> consulta = new List<Adicional>().AsQueryable();
+                var paginacaoEsperada = new PaginacaoConsulta<Adicional>
+                {
+                    Total = 0,
+                    Registros = consulta.ToList()
+                };
+                const int quantidade = 10;
+                const int pagina = 2;
+                const string campoOrdenacao = "Nome";
+                const TipoOrdenacaoEnum tipoOrdenacao = TipoOrdenacaoEnum.Desc;
+
+                adicionalRepositorioMock.ListarPaginadoAsync(consulta,
+                                                             quantidade,
+                                                             pagina,
+                                                             campoOrdenacao,
+                                                             tipoOrdenacao,
+                                                             CancellationToken.None)
+                    .Returns(Task.FromResult(paginacaoEsperada));
+
+                // Act
+                var resultado = await sut.ListarPaginadoAsync(consulta,
+                                                              quantidade,
+                                                              pagina,
+                                                              campoOrdenacao,
+                                                              tipoOrdenacao,
+                                                              CancellationToken.None);
+
+                // Assert
+                resultado.Should().BeSameAs(paginacaoEsperada);
+                await adicionalRepositorioMock.Received(1)
+                    .ListarPaginadoAsync(consulta,
+                                         quantidade,
+                                         pagina,
+                                         campoOrdenacao,
+                                         tipoOrdenacao,
+                                         CancellationToken.None);
             }
         }
     }

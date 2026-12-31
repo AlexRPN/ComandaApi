@@ -2,10 +2,18 @@
 using Comanda.Aplicacao.Transacoes.Interfaces;
 using Comanda.DataTransfer.GruposAdicionais.Request;
 using Comanda.DataTransfer.GruposAdicionais.Response;
+using Comanda.DataTransfer.Pedidos.Response;
 using Comanda.Dominio.Adicionais.Comandos;
 using Comanda.Dominio.Adicionais.Servicos.Interfaces;
 using Comanda.Dominio.GrupoAdicionais.Comandos;
+using Comanda.Dominio.GrupoAdicionais.Entidades;
+using Comanda.Dominio.GrupoAdicionais.Repositorios.Filtros;
 using Comanda.Dominio.GrupoAdicionais.Servicos.Interfaces;
+using Comanda.Dominio.Pedidos.Entidades;
+using Comanda.Dominio.Pedidos.Repositorios.Filtros;
+using Comanda.Dominio.Pedidos.Servicos;
+using Comanda.Dominio.Utils.AutenticacoesJwt.Servicos.Interfaces;
+using Comanda.Dominio.Utils.Consultas;
 using Mapster;
 using Microsoft.Extensions.Logging;
 
@@ -14,15 +22,18 @@ namespace Comanda.Aplicacao.GruposAdicionais.Servicos
     public class GrupoAdicionalAppServico : IGrupoAdicionalAppServico
     {
         private readonly IGrupoAdicionalServico grupoAdicionalServico;
+        private readonly IUsuarioLogado usuarioLogado;
         private readonly IAdicionalServico adicionalServico;
         private readonly ILogger<GrupoAdicionalAppServico> logger;
         private readonly IUnitOfWork unitOfWork;
         public GrupoAdicionalAppServico(IGrupoAdicionalServico grupoAdicionalServico,
+                                        IUsuarioLogado usuarioLogado,
                                         IAdicionalServico adicionalServico,
                                         ILogger<GrupoAdicionalAppServico> logger,
                                         IUnitOfWork unitOfWork)
         {
             this.grupoAdicionalServico = grupoAdicionalServico;
+            this.usuarioLogado = usuarioLogado;
             this.adicionalServico = adicionalServico;
             this.logger = logger;
             this.unitOfWork = unitOfWork;
@@ -33,10 +44,15 @@ namespace Comanda.Aplicacao.GruposAdicionais.Servicos
             try
             {
                 await unitOfWork.BeginTransactionAsync(cancellationToken);
-
                 logger.LogInformation("Iniciando inserção de {Quantidade} grupos adicionais.", requests.Count);
 
+                int empresaId;
                 List<GrupoAdicionalComando> gruposComandos = requests.Adapt<List<GrupoAdicionalComando>>();
+
+                foreach (var grupos in gruposComandos)
+                {
+                    grupos.EmpresaId = usuarioLogado.EmpresaId;
+                }
 
                 var gruposInseridos = await grupoAdicionalServico.InserirAsync(gruposComandos, cancellationToken);
 
@@ -78,6 +94,26 @@ namespace Comanda.Aplicacao.GruposAdicionais.Servicos
 
                 throw new Exception( $"Erro ao inserir grupos adicionais: {ex.Message}", ex);
             }
+        }
+
+        public async Task<PaginacaoConsulta<GrupoAdicionalListarResponse>> ListarPaginadoAsync(GrupoAdicionalListarRequest request, 
+                                                                                       CancellationToken cancellationToken)
+        {
+            GrupoAdicionalListarFiltro filtro = request.Adapt<GrupoAdicionalListarFiltro>();
+
+            filtro.EmpresaId = usuarioLogado.EmpresaId;
+            IQueryable<GrupoAdicional> query = await grupoAdicionalServico.FiltrarAsync(filtro, cancellationToken);
+
+            PaginacaoConsulta<GrupoAdicional> pedidos = await grupoAdicionalServico.ListarPaginadoAsync(query,
+                                                                                                        request.Qt,
+                                                                                                        request.Pg,
+                                                                                                        request.CpOrd,
+                                                                                                        request.TpOrd,
+                                                                                                        cancellationToken);
+
+            PaginacaoConsulta<GrupoAdicionalListarResponse> response = pedidos.Adapt<PaginacaoConsulta<GrupoAdicionalListarResponse>>();
+
+            return response;
         }
     }
 }

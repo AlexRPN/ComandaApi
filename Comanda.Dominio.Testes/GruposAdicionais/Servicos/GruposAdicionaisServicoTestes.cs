@@ -1,9 +1,12 @@
 ﻿
 using Comanda.Dominio.GrupoAdicionais.Comandos;
 using Comanda.Dominio.GrupoAdicionais.Entidades;
+using Comanda.Dominio.GrupoAdicionais.Repositorios.Filtros;
 using Comanda.Dominio.GrupoAdicionais.Repositorios.Interfaces;
 using Comanda.Dominio.GrupoAdicionais.Servicos;
 using Comanda.Dominio.Utils.AutenticacoesJwt.Servicos.Interfaces;
+using Comanda.Dominio.Utils.Consultas;
+using Comanda.Dominio.Utils.Filtros.Enumeradores;
 using FluentAssertions;
 using NSubstitute;
 using System.Linq.Expressions;
@@ -13,15 +16,11 @@ namespace Comanda.Dominio.Testes.GruposAdicionais.Servicos
     public class GruposAdicionaisServicoTestes
     {
         private readonly GrupoAdicionalServico sut;
-        //private readonly GrupoAdicionalComando grupoAdicionalComando;
         private readonly IGrupoAdicionalRepositorio grupoAdicionalRepositorioMock;
-        private readonly IUsuarioLogado usuarioLogadoMock;
         public GruposAdicionaisServicoTestes()
         {
             grupoAdicionalRepositorioMock = Substitute.For<IGrupoAdicionalRepositorio>();
-            usuarioLogadoMock = Substitute.For<IUsuarioLogado>();
-            usuarioLogadoMock.EmpresaId.Returns(1);
-            sut = new GrupoAdicionalServico(grupoAdicionalRepositorioMock, usuarioLogadoMock);
+            sut = new GrupoAdicionalServico(grupoAdicionalRepositorioMock);
         }
 
         public class InserirAsyncMetodo : GruposAdicionaisServicoTestes
@@ -76,7 +75,9 @@ namespace Comanda.Dominio.Testes.GruposAdicionais.Servicos
                 grupoAdicionalRepositorioMock.RecuperarAsync(Arg.Any<Expression<Func<GrupoAdicional, bool>>>(), CancellationToken.None)
                     .Returns(grupoAdicionalEsperado);
 
-                var resultado = await sut.RecuperarAsync(grupoAdicionalId, CancellationToken.None);
+                var resultado = await sut.RecuperarAsync(grupoAdicionalId, 
+                                                         grupoAdicionalEsperado.EmpresaId, 
+                                                         CancellationToken.None);
 
                 Assert.NotNull(resultado);
             }
@@ -86,13 +87,14 @@ namespace Comanda.Dominio.Testes.GruposAdicionais.Servicos
             {
                 // Arrange
                 var grupoAdicionalId = 1;
+                var empresaId = 1;
 
                 grupoAdicionalRepositorioMock.RecuperarAsync(Arg.Any<Expression<Func<GrupoAdicional, bool>>>(),
                                                              Arg.Any<CancellationToken>())
                                              .Returns((GrupoAdicional?)null);
 
                 // Act
-                Func<Task> act = () => sut.RecuperarAsync(grupoAdicionalId, CancellationToken.None);
+                Func<Task> act = () => sut.RecuperarAsync(grupoAdicionalId, empresaId, CancellationToken.None);
 
                 // Assert
                 await act.Should().ThrowAsync<Exception>()
@@ -100,6 +102,78 @@ namespace Comanda.Dominio.Testes.GruposAdicionais.Servicos
 
                 await grupoAdicionalRepositorioMock.Received(1).RecuperarAsync(Arg.Any<Expression<Func<GrupoAdicional, bool>>>(),
                                                                                Arg.Any<CancellationToken>());
+            }
+        }
+
+        public class FiltrarAsyncMetodo : GruposAdicionaisServicoTestes
+        {
+            [Fact]
+            public async Task Quando_FiltrarAsync_Espero_UsarEmpresaLogadaERetornarGrupos()
+            {
+                // Arrange
+                var filtro = new GrupoAdicionalListarFiltro
+                {
+                    EmpresaId = 999,
+                    Nome = "Molhos"
+                };
+                IQueryable<GrupoAdicional> gruposEsperados = new List<GrupoAdicional>().AsQueryable();
+                grupoAdicionalRepositorioMock.FiltrarAsync(filtro, CancellationToken.None)
+                    .Returns(Task.FromResult(gruposEsperados));
+
+                // Act
+                var resultado = await sut.FiltrarAsync(filtro, CancellationToken.None);
+
+                // Assert
+                resultado.Should().BeSameAs(gruposEsperados);
+                filtro.EmpresaId.Should().Be(999);
+
+                await grupoAdicionalRepositorioMock.Received(1)
+                    .FiltrarAsync(filtro, CancellationToken.None);
+            }
+        }
+
+        public class ListarPaginadoAsyncMetodo : GruposAdicionaisServicoTestes
+        {
+            [Fact]
+            public async Task Quando_ListarPaginadoAsync_Espero_RetornarPaginacaoDoRepositorio()
+            {
+                // Arrange
+                IQueryable<GrupoAdicional> consulta = new List<GrupoAdicional>().AsQueryable();
+                var paginacaoEsperada = new PaginacaoConsulta<GrupoAdicional>
+                {
+                    Total = 0,
+                    Registros = consulta.ToList()
+                };
+                const int quantidade = 10;
+                const int pagina = 2;
+                const string campoOrdenacao = "Nome";
+                const TipoOrdenacaoEnum tipoOrdenacao = TipoOrdenacaoEnum.Desc;
+
+                grupoAdicionalRepositorioMock.ListarPaginadoAsync(consulta,
+                                                                  quantidade,
+                                                                  pagina,
+                                                                  campoOrdenacao,
+                                                                  tipoOrdenacao,
+                                                                  CancellationToken.None)
+                    .Returns(Task.FromResult(paginacaoEsperada));
+
+                // Act
+                var resultado = await sut.ListarPaginadoAsync(consulta,
+                                                              quantidade,
+                                                              pagina,
+                                                              campoOrdenacao,
+                                                              tipoOrdenacao,
+                                                              CancellationToken.None);
+
+                // Assert
+                resultado.Should().BeSameAs(paginacaoEsperada);
+                await grupoAdicionalRepositorioMock.Received(1)
+                    .ListarPaginadoAsync(consulta,
+                                         quantidade,
+                                         pagina,
+                                         campoOrdenacao,
+                                         tipoOrdenacao,
+                                         CancellationToken.None);
             }
         }
     }

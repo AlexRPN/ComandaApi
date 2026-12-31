@@ -1,7 +1,6 @@
 ﻿using Comanda.Dominio.Adicionais.Entidades;
 using Comanda.Dominio.Empresas.Entidades;
 using Comanda.Dominio.GrupoAdicionais.Comandos;
-using Comanda.Dominio.Produtos.Entidades;
 using Comanda.Dominio.ProdutosGruposAdicionais.Entidades;
 
 namespace Comanda.Dominio.GrupoAdicionais.Entidades

@@ -2,6 +2,7 @@
 using Comanda.DataTransfer.Adicionais.Response;
 using Comanda.Dominio.Adicionais.Comandos;
 using Comanda.Dominio.Adicionais.Entidades;
+using Comanda.Dominio.Adicionais.Repositorios.Filtros;
 using Mapster;
 
 namespace Comanda.Aplicacao.Adicionais.Profiles
@@ -11,6 +12,7 @@ namespace Comanda.Aplicacao.Adicionais.Profiles
         public void Register(TypeAdapterConfig config)
         {
             config.NewConfig<AdicionalRequest, AdicionalComando>();
+            config.NewConfig<AdicionalListarRequest, AdicionalListarFiltro>();
             config.NewConfig<Adicional, AdicionalResponse>();
         }
     }
